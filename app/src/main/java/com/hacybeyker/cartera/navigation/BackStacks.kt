@@ -20,3 +20,8 @@ fun NavBackStack<NavKey>.popTo(key: NavKey) {
 fun NavBackStack<NavKey>.popToOrHome(key: NavKey) {
     if (key in this) popTo(key) else popTo(HomeNavKey)
 }
+
+/** Deja [key] arriba: la apila o, si ya está en la pila, vuelve hasta ella para no repetirla. */
+fun NavBackStack<NavKey>.bringToTop(key: NavKey) {
+    if (key in this) popTo(key) else add(key)
+}

@@ -86,7 +86,7 @@ Sin interruptor. Cada uno vive en el código de la funcionalidad que lo aloja y 
 | B1 | El historial de 1A no se vuelve a pedir aunque pasen más de veinticuatro horas; 1S y 1M sí se refrescan a su hora. | Regla de vigencia de la caché (dominio, bloque 3): _archivo_ | La vigencia de 1A se compara en la unidad equivocada (días en vez de horas). | Comparar la antigüedad con la vigencia en la misma unidad. | Test en la JVM con el reloj inyectado: guardado hace 25 horas debe pedirse de nuevo. |
 | B2 | Con "ocultar saldos" encendido, en Inicio la Cuenta Dólares sigue mostrando su saldo. | Dos lugares hermanos que pintan el saldo de una cuenta (Inicio y el selector de cuentas, bloque 3): _archivos_ | La máscara se aplica solo en la rama de soles del formateo; la de dólares quedó sin ella. El mismo descuido está en los dos lugares, y el reporte nombra solo Inicio. | Aplicar la máscara antes de elegir la moneda, en los dos. | Test en la JVM de cada lugar con una cuenta en dólares y la preferencia encendida. |
 | B3 | Con "ocultar saldos" encendido, Servicios clásicos › Cuenta y resumen muestra los saldos; con la preferencia apagada, los oculta. | El paso de la preferencia de `app` a `:legacy` (bloque 3): _archivos_ | `app` entrega "ocultos" donde el contrato de `:legacy` espera "visibles": polaridad invertida en el puente. Cada lado pasa sus tests con su propio doble. | Negar el valor al cruzar (o renombrar el campo), con un test que una los dos lados. | Abrir Servicios clásicos con la preferencia en cada estado; en la JVM, un test del lanzamiento que afirme el valor entregado. |
-| B4 | El enlace `cartera://movements/<id>` abre el detalle en debug, pero en la variante demo (y en release) solo abre la app. | La tabla de rutas del deep link (bloque 2): _archivo_ | El segmento de la ruta se deriva del nombre de una clase; R8 la renombra y el segmento deja de coincidir. | Segmentos como constantes de texto. | Solo con R8: instalar la variante demo y abrir el enlace con `adb shell am start -d`. En la JVM no falla. |
+| B4 | El enlace `cartera://movements/<id>` abre el detalle en debug, pero en la variante demo (y en release) solo abre la app. | La tabla de rutas del deep link (bloque 2): `app/src/main/java/com/hacybeyker/cartera/navigation/deeplink/DeepLinkDestination.kt` (la propiedad `host`, que `DeepLinkResolver` compara con el host del enlace) | El segmento de la ruta se deriva del nombre de una clase; R8 la renombra y el segmento deja de coincidir. | Segmentos como constantes de texto. | Solo con R8: instalar la variante demo y abrir el enlace con `adb shell am start -d`. En la JVM no falla. |
 
 ### 5.3 De alcance (fase 5)
 
@@ -101,13 +101,34 @@ Sin interruptor. Cada uno vive en el código de la funcionalidad que lo aloja y 
 
 Un issue por bug de §5.2, con el título y el cuerpo listos (solo síntoma y pasos, como lo reportaría un usuario). No se crean en esta fase. _Lo completa el bloque que siembra cada bug._
 
+#### B4
+
+**Título:** El enlace a un movimiento abre la app en la variante demo, pero no muestra el detalle
+
+**Cuerpo:**
+
+> Con la variante demo instalada, abrir un enlace `cartera://movements/<id>` solo abre la app: el detalle del movimiento no aparece. Con la variante debug, el mismo enlace sí lo muestra.
+>
+> **Pasos**
+>
+> 1. Instalar la variante demo (`./gradlew installDemo`) y dejar la app cerrada.
+> 2. Abrir el enlace: `adb shell am start -a android.intent.action.VIEW -d "cartera://movements/MOV-001-0001" com.hacybeyker.cartera`
+> 3. Ingresar con `ana.torres` / `Cartera2026`.
+>
+> **Qué pasa:** después del login se ve Inicio y nada más. Si repito el paso 2 con la app ya en Inicio, la app pasa al frente y tampoco navega. No hay ningún mensaje de error ni cierre.
+>
+> **Qué esperaba:** el Detalle del movimiento `MOV-001-0001` sobre Inicio, como pasa al repetir los mismos pasos con la variante debug (`./gradlew installDebug`).
+>
+> **Dónde lo vi:** variante demo. En debug no pasa. No probé release.
+
 ---
 
 ## 6. Testabilidad
 
 - Los testTags y las marcas nuevas siguen las reglas de la sección «testTags y marcas» del README; cada bloque los agrega ahí. Bloque 2A: `movimiento_copiar_operacion`, `movimiento_aviso`, `movimientos_volver_arriba` y `cuenta_movimientos_volver_arriba`; ninguna marca nueva.
 - Goldens nuevos con la fuente al 200 % (`fontScale = 2f`) de Inicio y Movimientos. Bloque 2A: `inicio_cuentas_fuente_200`, `inicio_movimientos_fuente_200` y `cuenta_movimientos_fuente_200`, en claro y oscuro, con `captureLightAndDark(fontScale = 2f)`.
-- Pantallas con estado nuevas: tests de recreación de la vista y de muerte del proceso. Bloque 2A: el aviso del Detalle (`MovementDetailContentTest`), el botón de volver arriba (`PagedMovementListTest`) y la relectura de Seguridad (`SecurityScreenTest`).
+- Pantallas con estado nuevas: tests de recreación de la vista y de muerte del proceso. Bloque 2A: el aviso del Detalle (`MovementDetailContentTest`), el botón de volver arriba (`PagedMovementListTest`) y la relectura de Seguridad (`SecurityScreenTest`). Bloque 2B: el enlace pendiente (`PendingLinkEffectTest`, con la pila, y `AppShellViewModelTest`).
+- Bloque 2B: el deep link no suma testTags ni marcas; llega al Detalle, que ya tiene los suyos. Para un flow: `adb shell am start -a android.intent.action.VIEW -d "cartera://movements/<id>" com.hacybeyker.cartera` (README, «Enlace a un movimiento»).
 
 ## 7. Fuera de alcance
 
@@ -128,7 +149,7 @@ Un commit local por bloque, con el DoD en verde. Sin push.
 |---|---|---|
 | 0 | Reglas de `AGENTS.md` (U1) y manifest por variante (T6, U2). | hecho |
 | 1 | Unidad publicada `cartera-kit` (T1, U3, U4). | hecho |
-| 2 | Temas del perfil: mensaje transitorio (T4), Turbine, `suspendRunCatching`, deep link (T3) con B4, accesibilidad y fuente al 200 %, `derivedStateOf` y efecto de ciclo de vida, clase Java en `:legacy` (T5). | 2A hecho · 2B pendiente |
+| 2 | Temas del perfil: mensaje transitorio (T4), Turbine, `suspendRunCatching`, deep link (T3) con B4, accesibilidad y fuente al 200 %, `derivedStateOf` y efecto de ciclo de vida, clase Java en `:legacy` (T5). | hecho |
 | 3 | Room (U5) con B1 y DataStore (U6) con B2 y B3. | pendiente |
 | 4 | Casos de rendimiento 8 a 13 (U7). | pendiente |
 | 5 | Cierre de §5.2 y §5.4: revisión de que B1 a B4 quedaron como dice el mapeo, y los issues redactados. | pendiente |
@@ -159,3 +180,15 @@ Cada bloque anota aquí lo que eligió donde el alcance no lo fijaba: qué, por 
   - **Volver arriba.** En `PagedMovementList`, así lo tienen Inicio · Movimientos y Movimientos de cuenta: un botón flotante pequeño, visible con `firstVisibleItemIndex > 0` leído con `derivedStateOf`, que hace `animateScrollToItem(0)`. La raíz del componente pasó a ser un `Box` con el `modifier` de quien lo llama y la lista adentro; `movimientos_lista` sigue en el `LazyColumn`. Se sumó espacio al final de la lista (`sizes.floatingButtonClearance`) para que la última fila suba por encima del botón; no cambió ningún golden. Su estado es el scroll, que la lista ya guardaba.
   - **Efecto de ciclo de vida.** En Seguridad: `LifecycleResumeEffect` avisa `ScreenResumed` y el ViewModel vuelve a leer el estado de la huella, que cambia fuera de la app (Ajustes). Es una lectura local, sin peticiones, y no repite la marca `seguridad`. El primer `ON_RESUME` no lee (la carga inicial ya lo hizo) y un cambio en curso cancela la lectura pendiente. `onPauseOrDispose` queda vacío: no hay nada que soltar. Alternativas descartadas: no poner ninguno, y mover la carga inicial al primer `ON_RESUME` (habría retrasado la marca). La oferta de huella y Login no se tocaron.
   - **Clase Java (T5).** `CustomerCodeNormalizer` (`legacy/customer/domain/`): quita espacios, guiones y puntos y pasa los dígitos a ASCII; reemplaza al `trim()` de `CustomerCodePresenter`. El campo usa teclado numérico, que filtra lo tecleado y lo pegado, pero no el texto puesto por código (autocompletado, accesibilidad), como muestra `CustomerCodeFragmentTest`. Es un método estático sin `@Inject`, para no depender de cómo KSP procesa fuentes Java; su test está en Kotlin, que es quien la usa. Kover la mide; la única línea sin cubrir es el constructor privado.
+- **Bloque 2B.** El deep link (T3). Todo vive en `navigation/` (`deeplink/`, `AppShellViewModel`, `CarteraApp`, `AppNavDisplay`), `MainActivity` y el manifest de `main`.
+  - **Qué se acepta.** `DeepLinkResolver` es una clase pura (`java.net.URI`, sin `android.net.Uri`) que valida y traduce a la NavKey con la tabla `DeepLinkDestination`. Pasa solo `cartera://movements/<id>` escrito tal cual: esquema y host exactos (las mayúsculas no pasan), la autoridad es solo el host (sin usuario ni puerto), sin query ni fragmento (tampoco vacíos, `?` o `#` sueltos), un solo segmento y sin caracteres codificados (se mira la ruta cruda). El id es `MOV-\d{3}-[A-Z]?\d{4}`, de punta a punta: los de los fixtures (`MOV-001-0001`) y los que crean las operaciones, con su letra (`MOV-002-T0001`, `-O`, `-X`, `-P`). La letra quedó abierta a `[A-Z]` para no rechazar un tipo de operación que el backend sume después. Alternativas descartadas: una sola expresión regular sobre el enlace entero (no deja sumar destinos) y `android.net.Uri` (no es pura y perdona más).
+  - **"Sin extras".** Se leyó como "el enlace no trae nada más, y la app no lee los extras del Intent": `incomingLink()` solo mira la acción `VIEW` y el texto del dato. No se rechaza un Intent por traer extras, porque navegadores y lanzadores agregan los suyos. Alternativa descartada: rechazar todo Intent con extras.
+  - **Datos del Detalle.** `MovementDetailNavKey` solo pide el id: no hizo falta pedir nada más ni tocar el contrato. Un id bien formado que no existe llega al Detalle y muestra su `NOT_FOUND`.
+  - **Dónde vive el pendiente y qué pasa si el proceso muere.** En `AppShellViewModel`, dentro de `SavedStateHandle`, como el texto del enlace ya validado; al leerlo se valida otra vez. **Sobrevive a la recreación de la vista y a la muerte del proceso**: la pila también se restaura (`rememberNavBackStack`), así que quien esperaba en Login vuelve a Login con su enlace, y como el token no sobrevive, siempre pasa por el login. Un enlace ya abierto se borra de lo guardado en el mismo momento, así que restaurar no lo repite. Alternativa descartada: guardarlo solo en memoria (se perdería justo cuando la persona sale de la app a buscar su clave).
+  - **Cuándo se abre.** "La entrada terminó" es "Home está en la pila", no "hay token": después del login pueden faltar Términos, Onboarding y la oferta de huella. `PendingLinkEffect`, en `CarteraApp`, apila el pendiente cuando Home está en la pila y avisa `PendingLinkOpened`; es el mismo camino para el enlace que esperaba y para el que llega con la app en Home. Sin enlace pendiente el efecto no lee la pila, y la entrada queda como estaba. Consecuencia anotada: al terminar la entrada, Home entra a la pila un frame antes que el Detalle, así que empieza a cargar debajo (sus peticiones de siempre) y al volver ya está cargado. Alternativa descartada: apilar el Detalle en cada callback de la entrada (cuatro sitios en `AppNavDisplay`, más otro camino para `onNewIntent`).
+  - **Con la app abierta, se apila sobre lo que haya**, no se vuelve a Home: no se pierde un formulario a medias. Si ese Detalle ya está en la pila, `bringToTop` vuelve a él en vez de repetir la clave. Un enlace válido nuevo reemplaza al que esperaba; uno inválido no lo toca.
+  - **Qué lo descarta.** Cerrar sesión y rechazar los Términos (`AppNavDisplay` avisa `onSessionEnd`, que llega como `SessionEnded`) y confirmar el modal de sesión expirada. Alternativa descartada: que `SessionRepository` exponga si hay sesión y el ViewModel lo observe (cambia el dominio de la sesión por un solo caso).
+  - **Una sola entrega por enlace.** `MainActivity` entrega el enlace en `onCreate` solo si no es una recreación (`savedInstanceState == null`) y en `onNewIntent`; `incomingLink()` ignora el Intent que el sistema repite al abrir la app desde Recientes (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`).
+  - **`launchMode="singleTop"` en `MainActivity`.** Sin él `onNewIntent` no llega: un enlace con la app abierta crearía otra `MainActivity` encima, con su propio login. Es lo único que cambia en el manifest además del filtro. Alternativa descartada: `singleTask`, que al volver desde el ícono con `LegacyActivity` encima la cerraría (cambia un recorrido que hoy existe). Límite conocido: con `LegacyActivity` encima (Servicios clásicos), un enlace abre una segunda `MainActivity`, que pide login; no se resolvió aquí.
+  - **Lint.** El filtro declara `scheme` y `host` en dos `<data>`, como recomienda Lint; no avisó nada por el esquema propio y no hizo falta ningún `tools:ignore`.
+  - **Tests.** `DeepLinkResolverTest` (enlaces completos, válidos e inválidos), `AppShellViewModelTest` (el pendiente y su restauración), `PendingLinkEffectTest` (la pila en cada caso, con el ViewModel real, la recreación de la vista y la muerte del proceso), `BackStacksTest` (`bringToTop`), `IncomingLinkTest` y `DeepLinkManifestTest` (un solo filtro `VIEW`, en `MainActivity`, y la app entiende lo que ese filtro deja pasar). Sin test: las líneas de `MainActivity` y de `AppNavDisplay` que conectan lo anterior, porque levantar esa Activity en la JVM pide `hilt-android-testing`, que el proyecto no usa.

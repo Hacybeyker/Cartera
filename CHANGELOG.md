@@ -103,6 +103,7 @@
 - Servicios clásicos acepta el código de cliente con los espacios, guiones y puntos con que viene en el recibo: se quitan antes de validarlo y de enviarlo. La regla vive en una clase Java de `:legacy` (`CustomerCodeNormalizer`), la primera del proyecto.
 - `suspendRunCatching` (`core/common/`), el `runCatching` del código `suspend` que deja pasar la cancelación.
 - Tests de secuencia con Turbine sobre el canal en vivo: el estado al caer y reconectar, y los precios de un símbolo antes y después de la reconexión.
+- Enlace `cartera://movements/<id>`: abre el Detalle de ese movimiento sobre Home. Sin sesión espera a que termine la entrada (login y, si tocan, Términos, Onboarding y la oferta de huella); con la app en Home o más adentro se apila en el momento. Se abre una sola vez, y cerrar sesión descarta el que esperaba.
 
 ### Changed
 - La fábrica de `Idempotency-Key` deja de estar copiada en `app` y en `:legacy` y pasa a `cartera-kit`: los dos módulos consumen el artefacto con la versión fijada en `gradle/libs.versions.toml` (`carteraKit`).
@@ -112,6 +113,7 @@
 - Con la fuente del sistema al 150 % o más, la fila de un movimiento muestra el monto debajo de la fecha y la descripción en hasta tres líneas, en vez de recortarla a una palabra y partir la fecha.
 - Seguridad vuelve a leer si el dispositivo tiene huella cada vez que la app regresa a primer plano: tras registrar o quitar una huella en Ajustes, el interruptor ya refleja el cambio sin salir de la pantalla.
 - El baúl del `deviceToken` (`KeystoreDeviceTokenVault`) decide en un solo lugar qué fallo borra lo guardado: solo uno criptográfico; cualquier otro sigue su camino, como antes.
+- `MainActivity` pasa a `singleTop`: un enlace que llega con la app abierta lo recibe la pantalla que ya está, en vez de abrir otra.
 - El desglose usa un Crossfade entre sus estados (carga, error y contenido).
 - Inicio y Movimientos vuelven a pedir sus datos al mostrarse solo si una transferencia los cambió; Inicio refresca solo las cuentas.
 - El tab Mercado deja de ser "Próximamente"; tocar una acción o Mi portafolio lleva al Detalle de acción y a Mi portafolio.
@@ -153,6 +155,7 @@
 
 ### Security
 - Configuración de seguridad de red: sin tráfico en claro, salvo hacia `127.0.0.1` en debug y demo, y hacia `10.0.2.2` (la máquina anfitriona desde el emulador) solo en debug.
+- Los enlaces de entrada se validan antes de navegar: solo vale la forma exacta `cartera://movements/<id de movimiento>`, sin query, fragmento ni segmentos de más. Cualquier otro enlace se descarta sin avisar, y ninguno salta el login.
 - El `deviceToken` cifrado del ingreso con huella queda fuera de los backups y de la transferencia entre dispositivos; el token de sesión sigue solo en memoria y cerrar sesión no borra el `deviceToken`.
 
 ---

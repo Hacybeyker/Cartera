@@ -36,7 +36,8 @@
 │   ├── core/              # Compartido: design system y componentes comunes, dominio y datos de sesión,
 │   │                      # configuración, primer uso, cuentas y movimientos, mercado y portafolio,
 │   │                      # cliente del canal en vivo, paginación, cliente HTTP y marcas de contenido visible
-│   ├── navigation/        # CarteraApp (raíz), AppNavDisplay (Navigation 3) y la pila de entrada
+│   ├── navigation/        # CarteraApp (raíz), AppNavDisplay (Navigation 3), la pila de entrada y los
+│   │                      # enlaces de entrada (deeplink/)
 │   └── feature/<name>/    # splash, login, terms, onboarding, biometric, home, movements, transfer,
 │                          # market, order, exchange, help y legacy
 │                          # (domain / data / ui / di)
@@ -331,6 +332,27 @@ adb -e emu finger touch 1 && adb -e emu finger remove 1
 # 3. Con el diálogo de la app abierto, resolverlo con la misma huella (otro id, p. ej. 2, falla)
 adb -e emu finger touch 1
 ```
+
+### Enlace a un movimiento
+
+`cartera://movements/<id>` abre el Detalle de ese movimiento:
+
+```bash
+adb shell am start -a android.intent.action.VIEW -d "cartera://movements/MOV-001-0001" com.hacybeyker.cartera
+```
+
+- **Sin sesión** (la app cerrada, o abierta antes de llegar a Home) el enlace espera a que termine la
+  entrada (login y, si tocan, Términos, Onboarding y la oferta de huella) y entonces la pila queda en
+  `[Home, Detalle]`. **Con la app en Home o más adentro**, el Detalle se apila en el momento sobre la
+  pantalla que estuviera abierta; si ese Detalle ya estaba en la pila, se vuelve a él en vez de
+  repetirlo.
+- Se abre una sola vez: volver, rotar o entrar de nuevo no lo repite. Cerrar sesión, rechazar los
+  Términos o una sesión expirada descartan el que esperaba. Si el proceso muere mientras espera, se
+  conserva y se abre tras el login.
+- Solo vale esa forma exacta: esquema `cartera`, host `movements` y un id de movimiento
+  (`MOV-001-0001`, `MOV-002-T0001`), sin query, fragmento ni otro segmento. Cualquier otro enlace abre
+  la app como siempre y no navega. Un id bien formado que no existe llega al Detalle, que muestra su
+  error (`NOT_FOUND`).
 
 ---
 

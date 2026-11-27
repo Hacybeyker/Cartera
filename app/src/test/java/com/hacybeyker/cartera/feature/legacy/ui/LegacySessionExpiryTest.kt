@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.core.app.ActivityOptionsCompat
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -31,6 +32,7 @@ import com.hacybeyker.cartera.feature.legacy.data.ListenerLegacySessionExpiry
 import com.hacybeyker.cartera.feature.legacy.domain.usecase.RegisterBillPaymentUseCase
 import com.hacybeyker.cartera.navigation.AppShellAction
 import com.hacybeyker.cartera.navigation.AppShellViewModel
+import com.hacybeyker.cartera.navigation.deeplink.DeepLinkResolver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -81,7 +83,9 @@ class LegacySessionExpiryTest {
     private fun show() {
         val shell = AppShellViewModel(
             observeSessionExpired = ObserveSessionExpiredUseCase(session),
-            acknowledgeSessionExpiry = AcknowledgeSessionExpiryUseCase(session)
+            acknowledgeSessionExpiry = AcknowledgeSessionExpiryUseCase(session),
+            deepLinks = DeepLinkResolver(),
+            savedStateHandle = SavedStateHandle()
         )
         session.start("jwt")
         compose.setContent { Host(shell) }

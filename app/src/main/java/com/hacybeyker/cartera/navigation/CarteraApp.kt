@@ -18,6 +18,7 @@ import com.hacybeyker.cartera.core.ui.marks.LocalVisibleContentMarker
 import com.hacybeyker.cartera.core.ui.marks.VisibleContentMarker
 import com.hacybeyker.cartera.feature.login.ui.LoginNavKey
 import com.hacybeyker.cartera.feature.splash.ui.SplashNavKey
+import com.hacybeyker.cartera.navigation.deeplink.PendingLinkEffect
 
 @Composable
 fun CarteraApp(
@@ -29,6 +30,11 @@ fun CarteraApp(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val backStack = rememberNavBackStack(SplashNavKey)
+    PendingLinkEffect(
+        pendingLink = uiState.pendingLink,
+        backStack = backStack,
+        onOpened = { viewModel.onAction(AppShellAction.PendingLinkOpened) }
+    )
     CompositionLocalProvider(LocalVisibleContentMarker provides visibleContentMarker) {
         // Expone los testTags como resource-id para Maestro y UiAutomator en toda la jerarquía.
         Scaffold(modifier = modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) { innerPadding ->
@@ -39,7 +45,8 @@ fun CarteraApp(
                     .padding(paddingValues = innerPadding)
                     .consumeWindowInsets(innerPadding),
                 extraEntries = extraEntries,
-                hiddenScreens = hiddenScreens
+                hiddenScreens = hiddenScreens,
+                onSessionEnd = { viewModel.onAction(AppShellAction.SessionEnded) }
             )
         }
         if (uiState.isSessionExpired) {
