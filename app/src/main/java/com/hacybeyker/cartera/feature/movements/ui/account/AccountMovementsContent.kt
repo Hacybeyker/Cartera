@@ -53,7 +53,7 @@ fun AccountMovementsContent(
             )
             account == null -> Unit
             list.isEmpty -> {
-                AccountHeader(account)
+                AccountHeader(account, uiState.balancesHidden)
                 EmptyState(screen = AccountMovementsTestTags.STATES, message = stringResource(R.string.movements_empty))
             }
             else -> PagedMovementList(
@@ -63,14 +63,16 @@ fun AccountMovementsContent(
                 onLoadMore = { onAction(AccountMovementsAction.LoadMore) },
                 onRetryLoadMore = { onAction(AccountMovementsAction.RetryLoadMoreClicked) },
                 modifier = Modifier.fillMaxSize(),
-                header = { item(key = AccountMovementsTestTags.BALANCE) { AccountHeader(account) } }
+                header = {
+                    item(key = AccountMovementsTestTags.BALANCE) { AccountHeader(account, uiState.balancesHidden) }
+                }
             )
         }
     }
 }
 
 @Composable
-private fun AccountHeader(account: Account) {
+private fun AccountHeader(account: Account, balancesHidden: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -82,7 +84,11 @@ private fun AccountHeader(account: Account) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            text = account.availableBalance.formatted(),
+            text = if (balancesHidden) {
+                stringResource(R.string.balance_hidden)
+            } else {
+                account.availableBalance.formatted()
+            },
             modifier = Modifier.testTag(AccountMovementsTestTags.BALANCE),
             style = MaterialTheme.typography.headlineMedium
         )

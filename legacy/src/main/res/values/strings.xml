@@ -33,6 +33,7 @@
     <string name="legacy_account_total_label">Total a pagar</string>
     <string name="legacy_account_choose_heading">Elige la cuenta de cargo</string>
     <string name="legacy_account_option">%1$s\n%2$s · Disponible %3$s</string>
+    <string name="legacy_balance_hidden">••••</string>
     <string name="legacy_account_empty">No tienes cuentas en soles para pagar servicios</string>
     <string name="legacy_account_insufficient">El saldo de esta cuenta no alcanza para pagar el total.</string>
     <string name="legacy_account_continue">Continuar</string>

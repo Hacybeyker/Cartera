@@ -59,6 +59,23 @@ class MovementsScreenshotTest {
     }
 
     @Test
+    fun accountMovementsWithHiddenBalance() = compose.captureLightAndDark("cuenta_movimientos_saldo_oculto") {
+        AccountMovementsContent(
+            uiState = AccountMovementsUiState(
+                account = previewAccounts[1],
+                list = MovementListUiState(
+                    isLoading = false,
+                    movements = PagedList(previewMovements, nextCursor = "x")
+                ),
+                balancesHidden = true
+            ),
+            onAction = {},
+            onBack = {},
+            onMovementClick = {}
+        )
+    }
+
+    @Test
     fun accountLoading() = compose.captureLightAndDark("cuenta_cargando") {
         AccountMovementsContent(uiState = AccountMovementsUiState(), onAction = {}, onBack = {}, onMovementClick = {})
     }

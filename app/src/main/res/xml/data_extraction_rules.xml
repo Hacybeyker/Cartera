@@ -2,6 +2,8 @@
 <!--
   El deviceToken cifrado no sirve en otro dispositivo (su clave no sale del Keystore): no se respalda ni se transfiere.
   La base local es una caché de datos públicos de mercado que se vuelve a pedir: tampoco.
+  Las preferencias de pantalla (files/datastore/cartera_preferences.preferences_pb) no son sensibles: se respaldan y se
+  transfieren.
 -->
 <data-extraction-rules>
   <cloud-backup>

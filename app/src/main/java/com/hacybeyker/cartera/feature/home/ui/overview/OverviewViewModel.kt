@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.hacybeyker.cartera.core.domain.Outcome
 import com.hacybeyker.cartera.core.domain.account.GetAccountsRevisionUseCase
 import com.hacybeyker.cartera.core.domain.account.RefreshAccountsUseCase
+import com.hacybeyker.cartera.core.domain.preferences.ObserveBalancesHiddenUseCase
 import com.hacybeyker.cartera.feature.home.domain.usecase.LoadOverviewUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -18,16 +19,22 @@ import kotlinx.coroutines.launch
 class OverviewViewModel @Inject constructor(
     private val loadOverview: LoadOverviewUseCase,
     private val refreshAccounts: RefreshAccountsUseCase,
-    private val getAccountsRevision: GetAccountsRevisionUseCase
+    private val getAccountsRevision: GetAccountsRevisionUseCase,
+    private val observeBalancesHidden: ObserveBalancesHiddenUseCase
 ) : ViewModel() {
 
-    private val state = MutableStateFlow(OverviewUiState())
+    // Hasta leer la preferencia, los saldos cuentan como ocultos: ninguno se pinta antes de saber si la persona
+    // pidió ocultarlos.
+    private val state = MutableStateFlow(OverviewUiState(balancesHidden = true))
     val uiState: StateFlow<OverviewUiState> = state.asStateFlow()
 
     // Revisión de las cuentas que muestra la pantalla: si la de ahora es otra, hubo una transferencia.
     private var shownRevision = getAccountsRevision()
 
     init {
+        viewModelScope.launch {
+            observeBalancesHidden().collect { hidden -> state.update { it.copy(balancesHidden = hidden) } }
+        }
         load()
     }
 

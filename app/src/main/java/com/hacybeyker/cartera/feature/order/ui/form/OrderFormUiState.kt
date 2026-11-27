@@ -26,6 +26,8 @@ data class OrderFormUiState(
     /** La persona eligió la cuenta en el sheet (no es la preseleccionada). */
     val isAccountChosen: Boolean = false,
     val isAccountSheetVisible: Boolean = false,
+    /** La preferencia "ocultar saldos", para el selector de cuentas. */
+    val balancesHidden: Boolean = false,
     val fieldErrors: Map<OrderField, OrderFieldError> = emptyMap(),
     val isExitConfirmationVisible: Boolean = false,
     val isExited: Boolean = false,

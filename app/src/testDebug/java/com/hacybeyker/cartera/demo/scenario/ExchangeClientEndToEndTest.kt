@@ -20,6 +20,8 @@ import com.hacybeyker.cartera.core.domain.exchange.ExchangeDirection
 import com.hacybeyker.cartera.core.domain.exchange.ExchangeOrder
 import com.hacybeyker.cartera.core.domain.market.ObserveFxQuotesUseCase
 import com.hacybeyker.cartera.core.domain.market.ObserveMarketStreamStatusUseCase
+import com.hacybeyker.cartera.core.domain.preferences.ObserveBalancesHiddenUseCase
+import com.hacybeyker.cartera.core.testing.FakeDisplayPreferencesRepository
 import com.hacybeyker.cartera.core.testing.FakeMarketStream
 import com.hacybeyker.cartera.core.testing.MainDispatcherRule
 import com.hacybeyker.cartera.core.testing.SequentialKeys
@@ -193,7 +195,8 @@ class ExchangeClientEndToEndTest {
             validateExchange = validate,
             startExchange = start,
             observeFxQuotes = ObserveFxQuotesUseCase(stream),
-            observeStreamStatus = ObserveMarketStreamStatusUseCase(stream)
+            observeStreamStatus = ObserveMarketStreamStatusUseCase(stream),
+            observeBalancesHidden = ObserveBalancesHiddenUseCase(FakeDisplayPreferencesRepository())
         )
         val loaded = viewModel.uiState.first { it.contentKey == 1 }
         assertEquals("ACC-003", loaded.sourceAccountId)

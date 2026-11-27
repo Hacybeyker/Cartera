@@ -4,7 +4,8 @@ import com.hacybeyker.cartera.legacy.core.domain.LegacyError
 import com.hacybeyker.cartera.legacy.core.mvp.LoadPhase
 import com.hacybeyker.cartera.legacy.core.mvp.MvpView
 
-data class AccountOption(val id: String, val alias: String, val numberMasked: String, val balanceLabel: String)
+/** [balanceLabel] es `null` cuando los saldos no se muestran: la vista pinta una máscara en su lugar. */
+data class AccountOption(val id: String, val alias: String, val numberMasked: String, val balanceLabel: String?)
 
 data class SummaryLine(val periodLabel: String, val amountLabel: String)
 

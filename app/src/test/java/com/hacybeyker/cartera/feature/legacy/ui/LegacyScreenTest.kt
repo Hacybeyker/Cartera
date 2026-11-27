@@ -18,9 +18,12 @@ import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hacybeyker.cartera.core.designsystem.component.CommonTestTags
+import com.hacybeyker.cartera.core.domain.preferences.ObserveBalancesHiddenUseCase
 import com.hacybeyker.cartera.core.testing.FakeAccountChanges
+import com.hacybeyker.cartera.core.testing.FakeDisplayPreferencesRepository
 import com.hacybeyker.cartera.feature.legacy.domain.usecase.RegisterBillPaymentUseCase
 import com.hacybeyker.cartera.legacy.integration.LegacyContract
+import com.hacybeyker.cartera.legacy.integration.LegacyInput
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -33,7 +36,10 @@ class LegacyScreenTest {
 
     private val registry = RecordingRegistry(ApplicationProvider.getApplicationContext())
     private val changes = FakeAccountChanges()
-    private val viewModel = LegacyViewModel(RegisterBillPaymentUseCase(changes))
+    private val viewModel = LegacyViewModel(
+        RegisterBillPaymentUseCase(changes),
+        ObserveBalancesHiddenUseCase(FakeDisplayPreferencesRepository())
+    )
     private var backs = 0
     private var revisionAtBack = -1
 
@@ -125,6 +131,14 @@ class LegacyScreenTest {
     }
 
     @Test
+    fun `with the preference off the module is opened with the balances shown`() {
+        compose.setContent { Host() }
+        compose.waitForIdle()
+
+        assertEquals(listOf<Any?>(LegacyInput(balancesVisible = true)), registry.inputs)
+    }
+
+    @Test
     fun `the back bar closes the entry`() {
         compose.setContent { Host() }
         compose.waitForIdle()
@@ -136,6 +150,7 @@ class LegacyScreenTest {
 
     private class RecordingRegistry(private val context: Context) : ActivityResultRegistry() {
         val intents = mutableListOf<Intent>()
+        val inputs = mutableListOf<Any?>()
         private var lastRequestCode = 0
 
         override fun <I, O> onLaunch(
@@ -145,6 +160,7 @@ class LegacyScreenTest {
             options: ActivityOptionsCompat?
         ) {
             lastRequestCode = requestCode
+            inputs += input
             intents += contract.createIntent(context, input)
         }
 

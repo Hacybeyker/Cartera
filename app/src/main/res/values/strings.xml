@@ -114,6 +114,9 @@
     <string name="stock_trade_sell">Vender</string>
     <string name="stock_trade_sell_unavailable">No tienes acciones de %1$s para vender.</string>
 
+    <string name="balance_hidden">••••</string>
+    <string name="balance_hidden_pen">S/ ••••</string>
+
     <string name="accounts_sheet_title">Elige la cuenta</string>
     <string name="accounts_sheet_empty">No tienes cuentas disponibles para esta operación.</string>
 
@@ -169,6 +172,8 @@
     <string name="status_completed">Completado</string>
 
     <string name="more_security">Seguridad</string>
+    <string name="more_hide_balances">Ocultar saldos</string>
+    <string name="more_hide_balances_body">Muestra •••• en lugar del saldo de tus cuentas.</string>
     <string name="more_legacy">Servicios clásicos</string>
     <string name="more_log_out">Cerrar sesión</string>
     <string name="more_log_out_title">¿Cerrar sesión?</string>

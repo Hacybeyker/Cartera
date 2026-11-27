@@ -25,9 +25,11 @@ import com.hacybeyker.cartera.core.data.session.InMemoryAccessTokenStore
 import com.hacybeyker.cartera.core.data.session.InMemorySessionRepository
 import com.hacybeyker.cartera.core.designsystem.component.CommonTestTags
 import com.hacybeyker.cartera.core.designsystem.component.SessionExpiredDialog
+import com.hacybeyker.cartera.core.domain.preferences.ObserveBalancesHiddenUseCase
 import com.hacybeyker.cartera.core.domain.session.AcknowledgeSessionExpiryUseCase
 import com.hacybeyker.cartera.core.domain.session.ObserveSessionExpiredUseCase
 import com.hacybeyker.cartera.core.testing.FakeAccountChanges
+import com.hacybeyker.cartera.core.testing.FakeDisplayPreferencesRepository
 import com.hacybeyker.cartera.feature.legacy.data.ListenerLegacySessionExpiry
 import com.hacybeyker.cartera.feature.legacy.domain.usecase.RegisterBillPaymentUseCase
 import com.hacybeyker.cartera.navigation.AppShellAction
@@ -56,7 +58,10 @@ class LegacySessionExpiryTest {
     private val session = InMemorySessionRepository(tokens)
     private val moduleExpiry = ListenerLegacySessionExpiry(session)
     private val changes = FakeAccountChanges()
-    private val legacyViewModel = LegacyViewModel(RegisterBillPaymentUseCase(changes))
+    private val legacyViewModel = LegacyViewModel(
+        RegisterBillPaymentUseCase(changes),
+        ObserveBalancesHiddenUseCase(FakeDisplayPreferencesRepository())
+    )
     private var backs = 0
     private var acknowledged = 0
 

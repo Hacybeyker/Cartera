@@ -11,8 +11,10 @@ import com.hacybeyker.cartera.core.domain.exchange.ExchangeFieldError
 import com.hacybeyker.cartera.core.domain.market.MarketStreamStatus
 import com.hacybeyker.cartera.core.domain.market.ObserveFxQuotesUseCase
 import com.hacybeyker.cartera.core.domain.market.ObserveMarketStreamStatusUseCase
+import com.hacybeyker.cartera.core.domain.preferences.ObserveBalancesHiddenUseCase
 import com.hacybeyker.cartera.core.testing.FakeAccountChanges
 import com.hacybeyker.cartera.core.testing.FakeAccountRepository
+import com.hacybeyker.cartera.core.testing.FakeDisplayPreferencesRepository
 import com.hacybeyker.cartera.core.testing.FakeMarketRepository
 import com.hacybeyker.cartera.core.testing.FakeMarketStream
 import com.hacybeyker.cartera.core.testing.MainDispatcherRule
@@ -49,6 +51,7 @@ class ExchangeViewModelTest {
     private val market = FakeMarketRepository()
     private val stream = FakeMarketStream()
     private val validate = ValidateExchangeUseCase(SequentialKeys())
+    private val preferences = FakeDisplayPreferencesRepository()
 
     private fun viewModel() = ExchangeViewModel(
         loadExchange = LoadExchangeUseCase(accounts, market),
@@ -57,7 +60,8 @@ class ExchangeViewModelTest {
         validateExchange = validate,
         startExchange = StartExchangeUseCase(market, validate),
         observeFxQuotes = ObserveFxQuotesUseCase(stream),
-        observeStreamStatus = ObserveMarketStreamStatusUseCase(stream)
+        observeStreamStatus = ObserveMarketStreamStatusUseCase(stream),
+        observeBalancesHidden = ObserveBalancesHiddenUseCase(preferences)
     )
 
     /** Envía [action] y deja correr lo que dispara, como la pantalla entre un frame y otro. */
@@ -388,4 +392,19 @@ class ExchangeViewModelTest {
         act(viewModel, ExchangeAction.AmountChanged("100"))
         pickDestination(viewModel, "ACC-002")
     }
+
+    @Test
+    fun `the account selector follows the preference while the tab is shown, without asking for anything again`() =
+        runTest {
+            val viewModel = loaded()
+            assertFalse(viewModel.uiState.value.balancesHidden)
+
+            preferences.setBalancesHidden(true)
+            runCurrent()
+
+            val state = viewModel.uiState.value
+            assertTrue(state.balancesHidden)
+            assertEquals(1, state.contentKey)
+            assertEquals(1, accounts.accountsCalls)
+        }
 }

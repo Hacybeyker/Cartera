@@ -77,7 +77,12 @@ class AccountPresenter @Inject constructor(
             it.copy(
                 phase = if (loaded.isEmpty()) LoadPhase.EMPTY else LoadPhase.CONTENT,
                 options = loaded.map { account ->
-                    AccountOption(account.id, account.alias, account.numberMasked, account.availableBalance.format())
+                    AccountOption(
+                        id = account.id,
+                        alias = account.alias,
+                        numberMasked = account.numberMasked,
+                        balanceLabel = account.availableBalance.format().takeIf { flow.balancesVisible }
+                    )
                 },
                 selectedId = null,
                 insufficientFunds = false

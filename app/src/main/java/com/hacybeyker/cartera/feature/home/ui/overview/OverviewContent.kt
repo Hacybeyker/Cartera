@@ -136,15 +136,19 @@ private fun AccountsTab(uiState: OverviewUiState, onAction: (OverviewAction) -> 
             screen = OverviewTestTags.ACCOUNTS,
             message = stringResource(R.string.overview_accounts_empty)
         )
-        else -> AccountList(accounts = uiState.accounts, actions = actions)
+        else -> AccountList(accounts = uiState.accounts, balancesHidden = uiState.balancesHidden, actions = actions)
     }
 }
 
 @Composable
-private fun AccountList(accounts: List<Account>, actions: AccountsTabActions) {
+private fun AccountList(accounts: List<Account>, balancesHidden: Boolean, actions: AccountsTabActions) {
     LazyColumn(modifier = Modifier.fillMaxSize().testTag(OverviewTestTags.ACCOUNTS_LIST)) {
         items(items = accounts, key = { it.id }) { account ->
-            AccountRow(account = account, onClick = { actions.onAccountClick(account.id) })
+            AccountRow(
+                account = account,
+                balancesHidden = balancesHidden,
+                onClick = { actions.onAccountClick(account.id) }
+            )
             HorizontalDivider()
         }
         item {
@@ -163,7 +167,7 @@ private fun AccountList(accounts: List<Account>, actions: AccountsTabActions) {
 }
 
 @Composable
-private fun AccountRow(account: Account, onClick: () -> Unit) {
+private fun AccountRow(account: Account, balancesHidden: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -182,7 +186,7 @@ private fun AccountRow(account: Account, onClick: () -> Unit) {
             )
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(text = account.availableBalance.formatted(), style = MaterialTheme.typography.titleMedium)
+            Text(text = balanceText(account, balancesHidden), style = MaterialTheme.typography.titleMedium)
             Text(
                 text = stringResource(R.string.overview_available_balance),
                 style = MaterialTheme.typography.bodySmall,
@@ -190,6 +194,13 @@ private fun AccountRow(account: Account, onClick: () -> Unit) {
             )
         }
     }
+}
+
+/** Un saldo oculto conserva el símbolo de su moneda: la lista sigue diciendo en qué moneda está cada cuenta. */
+@Composable
+private fun balanceText(account: Account, balancesHidden: Boolean): String = when (account.currency) {
+    "PEN" -> if (balancesHidden) stringResource(R.string.balance_hidden_pen) else account.availableBalance.formatted()
+    else -> account.availableBalance.formatted()
 }
 
 @PreviewLightDark

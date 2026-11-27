@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hacybeyker.cartera.core.domain.Outcome
 import com.hacybeyker.cartera.core.domain.movement.GetMovementsPageUseCase
+import com.hacybeyker.cartera.core.domain.preferences.ObserveBalancesHiddenUseCase
 import com.hacybeyker.cartera.core.ui.paging.NextPageLoader
 import com.hacybeyker.cartera.core.ui.paging.PagedList
 import com.hacybeyker.cartera.feature.movements.domain.usecase.LoadAccountMovementsUseCase
@@ -21,10 +22,12 @@ import kotlinx.coroutines.launch
 class AccountMovementsViewModel @AssistedInject constructor(
     @Assisted private val accountId: String,
     private val loadAccountMovements: LoadAccountMovementsUseCase,
-    private val getMovementsPage: GetMovementsPageUseCase
+    private val getMovementsPage: GetMovementsPageUseCase,
+    private val observeBalancesHidden: ObserveBalancesHiddenUseCase
 ) : ViewModel() {
 
-    private val state = MutableStateFlow(AccountMovementsUiState())
+    // Hasta leer la preferencia, el saldo cuenta como oculto: no se pinta antes de saber si la persona pidió ocultarlo.
+    private val state = MutableStateFlow(AccountMovementsUiState(balancesHidden = true))
     val uiState: StateFlow<AccountMovementsUiState> = state.asStateFlow()
 
     private val nextPages = NextPageLoader(
@@ -37,6 +40,9 @@ class AccountMovementsViewModel @AssistedInject constructor(
     )
 
     init {
+        viewModelScope.launch {
+            observeBalancesHidden().collect { hidden -> state.update { it.copy(balancesHidden = hidden) } }
+        }
         load()
     }
 

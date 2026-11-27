@@ -5,7 +5,9 @@ import com.hacybeyker.cartera.core.domain.market.MarketStreamStatus
 import com.hacybeyker.cartera.core.domain.market.ObserveMarketStreamStatusUseCase
 import com.hacybeyker.cartera.core.domain.market.ObserveQuotesUseCase
 import com.hacybeyker.cartera.core.domain.market.OrderSide
+import com.hacybeyker.cartera.core.domain.preferences.ObserveBalancesHiddenUseCase
 import com.hacybeyker.cartera.core.testing.FakeAccountRepository
+import com.hacybeyker.cartera.core.testing.FakeDisplayPreferencesRepository
 import com.hacybeyker.cartera.core.testing.FakeMarketStream
 import com.hacybeyker.cartera.core.testing.FakePortfolioRepository
 import com.hacybeyker.cartera.core.testing.MainDispatcherRule
@@ -41,6 +43,7 @@ class OrderFormViewModelTest {
     private val accounts = FakeAccountRepository(OrderTestAccounts)
     private val portfolio = FakePortfolioRepository()
     private val stream = FakeMarketStream()
+    private val preferences = FakeDisplayPreferencesRepository()
 
     private fun viewModel(symbol: String = "ANDM", side: OrderSide = OrderSide.BUY) = OrderFormViewModel(
         symbol = symbol,
@@ -48,7 +51,8 @@ class OrderFormViewModelTest {
         loadOrderForm = LoadOrderFormUseCase(accounts, portfolio),
         validateOrder = ValidateOrderUseCase(SequentialKeys()),
         observeQuotes = ObserveQuotesUseCase(stream),
-        observeStreamStatus = ObserveMarketStreamStatusUseCase(stream)
+        observeStreamStatus = ObserveMarketStreamStatusUseCase(stream),
+        observeBalancesHidden = ObserveBalancesHiddenUseCase(preferences)
     )
 
     /** Recolecta como la pantalla en STARTED; cancelarlo equivale a salir o pasar a segundo plano. */
@@ -252,5 +256,21 @@ class OrderFormViewModelTest {
         screen.cancel()
         runCurrent()
         assertEquals(0, stream.activeSubscribers)
+    }
+
+    @Test
+    fun `the account selector follows the preference while the screen is shown, without loading again`() = runTest {
+        val viewModel = viewModel()
+        show(viewModel)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.balancesHidden)
+
+        preferences.setBalancesHidden(true)
+        runCurrent()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.balancesHidden)
+        assertEquals(1, state.contentKey)
+        assertEquals(1, accounts.accountsCalls)
     }
 }

@@ -29,6 +29,8 @@ data class ExchangeUiState(
     val sourceAccountId: String? = null,
     val destinationAccountId: String? = null,
     val accountSheetFor: ExchangeAccountRole? = null,
+    /** La preferencia "ocultar saldos", para el selector de cuentas. */
+    val balancesHidden: Boolean = false,
     val isHowWeCalculateVisible: Boolean = false,
     val fieldErrors: Map<ExchangeField, ExchangeFieldError> = emptyMap(),
     /** Continuar está pidiendo la cotización con que se confirmará. */

@@ -106,10 +106,14 @@
 - Enlace `cartera://movements/<id>`: abre el Detalle de ese movimiento sobre Home. Sin sesión espera a que termine la entrada (login y, si tocan, Términos, Onboarding y la oferta de huella); con la app en Home o más adentro se apila en el momento. Se abre una sola vez, y cerrar sesión descarta el que esperaba.
 - Detalle de acción: el historial de los rangos 1S, 1M y 1A se guarda en el dispositivo y se vuelve a pedir cuando vence (1S, una hora; 1M, seis horas; 1A, veinticuatro horas). Mientras vale, volver a ese rango dibuja el gráfico al instante y sin red; vencido, se ve lo guardado mientras llega lo nuevo, y si la petición falla se queda lo guardado. 1D se pide siempre.
 - Base local con Room 3 (`cartera.db`): esquema versionado en `app/schemas/`, migraciones explícitas con su test y fuera de los respaldos del dispositivo. Guarda solo datos públicos de mercado.
+- Más: interruptor **Ocultar saldos**, apagado por defecto. Con él encendido, el saldo de cada cuenta se reemplaza por una máscara en Inicio, en la cabecera de Movimientos de cuenta, en el selector de cuentas (Cambio y órdenes) y en Cuenta y resumen de Servicios clásicos; los montos de los movimientos no cambian. Se guarda en el dispositivo y sigue como se dejó al cerrar la app o la sesión.
+- Preferencias con DataStore Preferences 1.3.0 (`cartera_preferences`), para "Ocultar saldos". Lo que ya se guardaba en SharedPreferences sigue ahí.
 
 ### Changed
 - La fábrica de `Idempotency-Key` deja de estar copiada en `app` y en `:legacy` y pasa a `cartera-kit`: los dos módulos consumen el artefacto con la versión fijada en `gradle/libs.versions.toml` (`carteraKit`).
 - Dependabot ignora `com.hacybeyker.cartera:cartera-kit`, que no está en ningún repositorio público.
+- `LegacyContract` recibe una entrada, `LegacyInput(balancesVisible)`: quien abre Servicios clásicos le dice si el módulo muestra los saldos de las cuentas.
+- Más suma la fila "Ocultar saldos" entre Seguridad y Servicios clásicos.
 - Las herramientas de demo se declaran en el manifest de cada variante (`app/src/debug/` y `app/src/demo/`) en vez de en uno compartido en `demoTools`; el permiso `ACCESS_LOCAL_NETWORK` queda solo en debug.
 - `AGENTS.md` deja de prohibir que un agente ejecute la app o haga commits, y marca `docs/ALCANCE-*` como lectura vedada para quien investiga la app sin conocer sus casos sembrados.
 - Con la fuente del sistema al 150 % o más, la fila de un movimiento muestra el monto debajo de la fecha y la descripción en hasta tres líneas, en vez de recortarla a una palabra y partir la fecha.
@@ -159,6 +163,7 @@
 - Configuración de seguridad de red: sin tráfico en claro, salvo hacia `127.0.0.1` en debug y demo, y hacia `10.0.2.2` (la máquina anfitriona desde el emulador) solo en debug.
 - Los enlaces de entrada se validan antes de navegar: solo vale la forma exacta `cartera://movements/<id de movimiento>`, sin query, fragmento ni segmentos de más. Cualquier otro enlace se descarta sin avisar, y ninguno salta el login.
 - El `deviceToken` cifrado del ingreso con huella queda fuera de los backups y de la transferencia entre dispositivos; el token de sesión sigue solo en memoria y cerrar sesión no borra el `deviceToken`.
+- La preferencia "Ocultar saldos" no es un dato sensible: se guarda sin cifrar y entra en los backups y en la transferencia entre dispositivos.
 
 ---
 

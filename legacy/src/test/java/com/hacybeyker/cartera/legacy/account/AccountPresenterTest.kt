@@ -66,6 +66,49 @@ class AccountPresenterTest {
     }
 
     @Test
+    fun `with the balances hidden the options carry no balance and the rest of the screen is the same`() {
+        flow.start(balancesVisible = false)
+
+        loaded()
+
+        assertEquals(LoadPhase.CONTENT, view.last.phase)
+        assertEquals(
+            listOf(
+                AccountOption("ACC-001", "Cuenta Sueldo", "****4821", null),
+                AccountOption("ACC-002", "Cuenta Gastos", "****9034", null)
+            ),
+            view.last.options
+        )
+        assertEquals("S/ 177.50", view.last.totalLabel)
+        assertEquals(
+            listOf(SummaryLine("Octubre 2026", "S/ 85.40"), SummaryLine("Noviembre 2026", "S/ 92.10")),
+            view.last.summary
+        )
+        assertEquals(1, repository.requests)
+    }
+
+    @Test
+    fun `with the balances shown by the host the options carry them`() {
+        flow.start(balancesVisible = true)
+
+        loaded()
+
+        assertEquals(listOf("S/ 8,450.75", "S/ 2,300.00"), view.last.options.map { it.balanceLabel })
+    }
+
+    @Test
+    fun `a hidden balance below the total still warns when its account is chosen`() {
+        flow.start(balancesVisible = false)
+        repository.respond = { Single.just(listOf(Samples.poca, Samples.gastos)) }
+        loaded()
+
+        presenter.onAccountSelected("ACC-004")
+
+        assertTrue(view.last.insufficientFunds)
+        assertNull(view.last.options.first().balanceLabel)
+    }
+
+    @Test
     fun `choosing an account enables continue`() {
         loaded()
 

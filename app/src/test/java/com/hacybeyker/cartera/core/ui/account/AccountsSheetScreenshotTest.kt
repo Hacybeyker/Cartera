@@ -3,6 +3,7 @@ package com.hacybeyker.cartera.core.ui.account
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.hacybeyker.cartera.core.testing.TestAccounts
 import com.hacybeyker.cartera.core.testing.captureLightAndDark
 import com.hacybeyker.cartera.core.ui.preview.previewAccounts
 import org.junit.Rule
@@ -20,11 +21,34 @@ class AccountsSheetScreenshotTest {
 
     @Test
     fun accounts() = compose.captureLightAndDark("sheet_cuentas", withWindows = true) {
-        AccountsSheet(accounts = previewAccounts, selectedAccountId = "ACC-003", onSelect = {}, onDismiss = {})
+        AccountsSheet(
+            accounts = previewAccounts,
+            selectedAccountId = "ACC-003",
+            balancesHidden = false,
+            onSelect = {},
+            onDismiss = {}
+        )
+    }
+
+    @Test
+    fun accountsWithHiddenBalances() = compose.captureLightAndDark("sheet_cuentas_saldos_ocultos", withWindows = true) {
+        AccountsSheet(
+            accounts = TestAccounts,
+            selectedAccountId = "ACC-002",
+            balancesHidden = true,
+            onSelect = {},
+            onDismiss = {}
+        )
     }
 
     @Test
     fun noAccounts() = compose.captureLightAndDark("sheet_cuentas_vacio", withWindows = true) {
-        AccountsSheet(accounts = emptyList(), selectedAccountId = null, onSelect = {}, onDismiss = {})
+        AccountsSheet(
+            accounts = emptyList(),
+            selectedAccountId = null,
+            balancesHidden = false,
+            onSelect = {},
+            onDismiss = {}
+        )
     }
 }

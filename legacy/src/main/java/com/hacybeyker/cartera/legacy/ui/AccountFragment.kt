@@ -93,6 +93,11 @@ internal class AccountFragment :
         tag = option.id
         isSaveEnabled = false
         minHeight = resources.getDimensionPixelSize(R.dimen.legacy_row_min_height)
-        text = getString(R.string.legacy_account_option, option.alias, option.numberMasked, option.balanceLabel)
+        text = getString(
+            R.string.legacy_account_option,
+            option.alias,
+            option.numberMasked,
+            option.balanceLabel ?: getString(R.string.legacy_balance_hidden)
+        )
     }
 }

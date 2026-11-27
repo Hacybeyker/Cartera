@@ -36,7 +36,8 @@
 │   ├── core/              # Compartido: design system y componentes comunes, dominio y datos de sesión,
 │   │                      # configuración, primer uso, cuentas y movimientos, mercado y portafolio,
 │   │                      # cliente del canal en vivo, paginación, cliente HTTP, marcas de contenido visible
-│   │                      # y la base local (database/: Room, con el historial de precios guardado)
+│   │                      # la base local (database/: Room, con el historial de precios guardado) y la
+│   │                      # preferencia "ocultar saldos" (DataStore)
 │   ├── navigation/        # CarteraApp (raíz), AppNavDisplay (Navigation 3), la pila de entrada y los
 │   │                      # enlaces de entrada (deeplink/)
 │   └── feature/<name>/    # splash, login, terms, onboarding, biometric, home, movements, transfer,
@@ -369,7 +370,7 @@ Home  [barra inferior: Inicio · Mercado · Cambio · Más; coach marks la prime
 ├─ Mercado ──► Detalle de acción ──► [Operar: Comprar · Vender] ──► Orden ──► Confirmación ──► Resultado ──► Home (Mercado)
 │     └─ Mi portafolio ──► Detalle de acción
 ├─ Cambio ──► Confirmación ──► Resultado ──► Home (Cambio)
-└─ Más ──► Seguridad · Servicios clásicos (abre el módulo `:legacy`) · Cerrar sesión · Versión
+└─ Más ──► Seguridad · Ocultar saldos (interruptor) · Servicios clásicos (abre el módulo `:legacy`) · Cerrar sesión · Versión
 Menú lateral ──► Mi portafolio · Cambio (tab) · Seguridad · Ayuda (próximamente) · Cerrar sesión
 ```
 
@@ -391,6 +392,16 @@ Menú lateral ──► Mi portafolio · Cambio (tab) · Seguridad · Ayuda (pr�
   y Mi portafolio en Mercado, tenencias) se anuncian como un solo botón con todo su texto, y el resumen
   de Mi portafolio se lee de una vez. Con la fuente del sistema al 150 % o más, la fila de un
   movimiento pasa el monto debajo de la fecha y deja a la descripción hasta tres líneas.
+- **Ocultar saldos** (interruptor en Más, apagado por defecto): con él encendido, el saldo de cada
+  cuenta se reemplaza por una máscara en Inicio · Cuentas, en la cabecera de Movimientos de cuenta
+  (`cuenta_saldo`), en el selector de cuentas de Cambio y de las órdenes y en Cuenta y resumen de
+  Servicios clásicos. En las listas (Inicio y el selector) la máscara conserva el símbolo de la moneda
+  (`S/ ••••`, `US$ ••••`), para que se siga viendo en qué moneda está cada cuenta; en la cabecera y en
+  Servicios clásicos es `••••`. Los montos de los movimientos, los formularios y los resultados no
+  cambian, y la fila no cambia de alto. Cambiarlo no pide nada al servidor ni repite ninguna marca. Se
+  guarda en el dispositivo (DataStore): sobrevive a cerrar la app y a cerrar sesión, entra en los
+  respaldos del dispositivo, y `pm clear` (o `clearState` en Maestro) lo apaga. `RESET_DATA` no lo
+  toca, porque es del backend.
 - **Cerrar sesión** pide confirmación y deja la pila en `[Login]`; el próximo login no repite
   Términos ni Onboarding.
 
@@ -604,7 +615,7 @@ en su ventana (también los bottom sheets). La convención es snake_case en espa
 | Orden · confirmación | `orden_confirmacion`, `orden_confirmar`, `orden_cancelar`, `<campo>_error` (`orden_accion`, `orden_lado`, `orden_cantidad`, `orden_cuenta`), `modal_fondos_insuficientes`, `modal_tenencia_insuficiente` (cada uno con `_aceptar`) |
 | Orden · resultado | `orden_resultado`, `orden_resultado_operacion`, `orden_resultado_precio`, `orden_resultado_total`, `orden_resultado_saldo`, `orden_resultado_tenencia`, `orden_resultado_error`, `orden_volver_mercado` |
 | Mi portafolio | `portafolio_lista`, `portafolio_item_<symbol>`, `portafolio_reconectando` y estados `portafolio_*` (con `portafolio_vacio`) |
-| Más | `mas_pantalla`, `mas_nombre`, `mas_seguridad`, `mas_servicios_clasicos`, `mas_cerrar_sesion`, `mas_version` y estados `mas_*` |
+| Más | `mas_pantalla`, `mas_nombre`, `mas_seguridad`, `mas_ocultar_saldos` (interruptor), `mas_servicios_clasicos`, `mas_cerrar_sesion`, `mas_version` y estados `mas_*` |
 | Seguridad | `seguridad_pantalla`, `seguridad_huella` (interruptor) |
 | Servicios clásicos (puente en Compose) | `legacy_cargando` y `barra_volver`: se ve unos instantes mientras abre `LegacyActivity` |
 | Servicios clásicos (`:legacy`, `android:id`) | `legacy_actividad_barra`, `legacy_actividad_contenedor` y, por pantalla, los de la sección `:legacy`; la lista de Empresas, el teclado de la Clave y el WebView de la Constancia no tienen ids a propósito |
@@ -629,7 +640,8 @@ cuando la pantalla ya sabe si muestra "Ingresar con huella". Tras una transferen
 con cada rango cargado; un rango guardado que ya venció la avisa dos veces, al dibujar lo guardado y al
 reemplazarlo por lo recién pedido. Los precios en vivo no repiten `mercado`, `portafolio` ni `accion_detalle`: solo
 la carga y el refresco del portafolio. Las cotizaciones en vivo tampoco repiten `cambio`: solo la carga
-y el refresco de las cuentas. Por defecto nadie escucha. Para
+y el refresco de las cuentas. Encender o apagar "Ocultar saldos" no repite ninguna marca: los saldos se
+repintan sin cargar nada. Por defecto nadie escucha. Para
 recibirlas, agrega un `VisibleContentMarker` al conjunto desde un módulo de Hilt propio, sin tocar las
 pantallas:
 
@@ -762,7 +774,9 @@ compila: ahí los 7 toques no hacen nada.
 
 Un módulo Android library con el stack de una app clásica a propósito: Fragments, XML con ViewBinding,
 MVP, RxJava 3, AppCompat y Material Components, con Hilt para la DI. `app` depende de él y lo abre desde
-Más ► Servicios clásicos con `LegacyContract`, que lanza `LegacyActivity` y devuelve un `LegacyResult`.
+Más ► Servicios clásicos con `LegacyContract`, que lanza `LegacyActivity` con un `LegacyInput` y devuelve un
+`LegacyResult`. `LegacyInput(balancesVisible)` dice si el módulo muestra los saldos de las cuentas: `app` lo arma
+con la preferencia "Ocultar saldos" y `:legacy` lo conserva durante toda la visita, también al rotar.
 
 `:legacy` no ve nada de `app`: define sus propias interfaces (`LegacySession`, `LegacyApiConfig`,
 `LegacySessionExpiry`, `LegacyContentMarker` y `LegacyFeatureFlags`, con los nombres de las marcas en
@@ -780,7 +794,7 @@ Al pagar, la Constancia queda como única pantalla: Atrás y Finalizar cierran l
 | Empresas | Lista por rubro (`GET /billers?query=`); el buscador consulta al servidor mientras se escribe | `legacy_empresas_buscar`, `legacy_empresas_lista`, `legacy_empresas_cargando`, `legacy_empresas_vacio`. Las filas no tienen id: se eligen por texto |
 | Código de cliente | Quita del código los espacios, guiones y puntos con que viene en el recibo y lo valida con el formato de la empresa | `legacy_codigo_empresa`, `legacy_codigo_campo`, `legacy_codigo_continuar` |
 | Recibos pendientes | Casillas con período, vencimiento e importe, y el total elegido (`GET /billers/{id}/debts`) | `legacy_recibos_cliente`, `legacy_recibos_lista`, `legacy_recibos_total`, `legacy_recibos_continuar`, `legacy_recibos_vacio`, `legacy_recibos_cargando` |
-| Cuenta y resumen | Resumen de los recibos y cuenta de cargo en soles (`GET /accounts`) | `legacy_cuenta_resumen`, `legacy_cuenta_total`, `legacy_cuenta_grupo`, `legacy_cuenta_aviso`, `legacy_cuenta_continuar`, `legacy_cuenta_vacio`, `legacy_cuenta_cargando` |
+| Cuenta y resumen | Resumen de los recibos y cuenta de cargo en soles (`GET /accounts`); con los saldos ocultos, cada cuenta dice "Disponible ••••" | `legacy_cuenta_resumen`, `legacy_cuenta_total`, `legacy_cuenta_grupo`, `legacy_cuenta_aviso`, `legacy_cuenta_continuar`, `legacy_cuenta_vacio`, `legacy_cuenta_cargando` |
 | Clave | Teclado de cuatro dígitos; al completar el cuarto envía el pago por sí solo (`POST /bill-payments`) | `legacy_clave_titulo`, `legacy_clave_puntos`, `legacy_clave_mensaje`, `legacy_clave_cargando`. El teclado no tiene id ni descripción: cada tecla es un nodo virtual de accesibilidad con su texto (`0` a `9` y `Borrar`) |
 | Constancia | La constancia del pago en un WebView (`GET /bill-payments/{id}/voucher`, HTML) y Finalizar | `legacy_constancia_contenedor`, `legacy_constancia_cargando`, `legacy_constancia_mensaje`, `legacy_constancia_finalizar`. El WebView no tiene id: su texto se lee por accesibilidad |
 
@@ -834,6 +848,11 @@ Inicio y las listas de movimientos tienen además goldens con la fuente del sist
 La base local (Room) también se prueba en la JVM: el DAO y el repositorio, contra la base real en
 memoria, y cada cambio de esquema, con `MigrationTestHelper` sobre los JSON de `app/schemas/`
 (`CarteraDatabaseMigrationTest`): lo guardado tiene que sobrevivir a la migración.
+
+La preferencia "ocultar saldos" (DataStore) se prueba igual, sin emulador: la fuente local y el
+repositorio, con un DataStore real sobre un archivo temporal (incluido que otro DataStore sobre el
+mismo archivo lee lo guardado), y los ViewModels y las pantallas, con un repositorio en memoria. Cada
+lugar que la respeta tiene su golden con los saldos ocultos (`*_saldos_ocultos`, `*_saldo_oculto`).
 
 ---
 

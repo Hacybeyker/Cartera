@@ -8,6 +8,8 @@ import com.hacybeyker.cartera.core.domain.account.GetAccountsRevisionUseCase
 import com.hacybeyker.cartera.core.domain.account.GetAccountsUseCase
 import com.hacybeyker.cartera.core.domain.account.RefreshAccountsUseCase
 import com.hacybeyker.cartera.core.domain.flags.FeatureFlag
+import com.hacybeyker.cartera.core.domain.preferences.ObserveBalancesHiddenUseCase
+import com.hacybeyker.cartera.core.testing.FakeDisplayPreferencesRepository
 import com.hacybeyker.cartera.core.testing.FakeFeatureFlags
 import com.hacybeyker.cartera.core.testing.MainDispatcherRule
 import com.hacybeyker.cartera.core.testing.SequentialKeys
@@ -97,7 +99,8 @@ class BackToHomeAfterTransferTest {
         val overview = OverviewViewModel(
             LoadOverviewUseCase(RemoteProfileRepository(api, call), accounts),
             RefreshAccountsUseCase(accounts, flags),
-            revision
+            revision,
+            ObserveBalancesHiddenUseCase(FakeDisplayPreferencesRepository())
         )
         overview.uiState.first { it.contentKey == 1 }
 

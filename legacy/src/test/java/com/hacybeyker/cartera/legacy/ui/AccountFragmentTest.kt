@@ -68,6 +68,35 @@ class AccountFragmentTest {
     }
 
     @Test
+    fun `with the balances hidden each account shows the mask in place of its balance`() {
+        presenters.flow.start(balancesVisible = false)
+
+        val activity = launch().get()
+
+        assertEquals(
+            listOf("Cuenta Sueldo\n****4821 · Disponible ••••", "Cuenta Gastos\n****9034 · Disponible ••••"),
+            activity.radios().map { it.text.toString() }
+        )
+        assertEquals("S/ 177.50", activity.findViewById<TextView>(R.id.legacy_cuenta_total).text.toString())
+        assertEquals(1, presenters.accounts.requests)
+    }
+
+    @Test
+    fun `with the balances hidden an account can be chosen and the notice of a short balance still shows`() {
+        presenters.flow.start(balancesVisible = false)
+        presenters.accounts.respond = { Single.just(listOf(Samples.poca, Samples.gastos)) }
+        val activity = launch().get()
+
+        activity.radios()[0].performClick()
+        idle()
+
+        assertTrue(activity.radios()[0].isChecked)
+        assertEquals("Cuenta Chica\n****0001 · Disponible ••••", activity.radios()[0].text.toString())
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.legacy_cuenta_aviso).visibility)
+        assertTrue(activity.findViewById<Button>(R.id.legacy_cuenta_continuar).isEnabled)
+    }
+
+    @Test
     fun `choosing an account enables continue and continuing opens the pin`() {
         val activity = launch().get()
 

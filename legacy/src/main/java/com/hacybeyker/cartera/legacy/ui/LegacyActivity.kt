@@ -54,7 +54,7 @@ internal class LegacyActivity :
         }
         binding.legacyActividadBarra.setNavigationOnClickListener { goBack() }
         if (savedInstanceState == null) {
-            flow.start()
+            flow.start(balancesVisible = LegacyContract.inputOf(intent).balancesVisible)
             supportFragmentManager.commit { replace(R.id.legacy_actividad_contenedor, BillersFragment()) }
         }
     }

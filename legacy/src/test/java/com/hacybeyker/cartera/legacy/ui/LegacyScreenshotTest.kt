@@ -172,6 +172,21 @@ class LegacyScreenshotTest(private val dark: Boolean) {
     ) { AccountFragment() }
 
     @Test
+    fun accountWithHiddenBalances() = captureLightAndDark(
+        "legacy_cuenta_saldos_ocultos",
+        {
+            flowAtAccount().apply {
+                flow.start(balancesVisible = false)
+                onAccountPresenter = { presenter ->
+                    presenter.attach(RecordingAccountView())
+                    presenter.onAccountSelected(Samples.gastos.id)
+                    presenter.detach()
+                }
+            }
+        }
+    ) { AccountFragment() }
+
+    @Test
     fun accountLoading() = captureLightAndDark(
         "legacy_cuenta_cargando",
         { flowAtAccount().apply { accounts.respond = { Single.never() } } }

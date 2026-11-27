@@ -10,6 +10,7 @@ import com.hacybeyker.cartera.core.domain.exchange.ExchangeField
 import com.hacybeyker.cartera.core.domain.market.MarketStreamStatus
 import com.hacybeyker.cartera.core.domain.market.ObserveFxQuotesUseCase
 import com.hacybeyker.cartera.core.domain.market.ObserveMarketStreamStatusUseCase
+import com.hacybeyker.cartera.core.domain.preferences.ObserveBalancesHiddenUseCase
 import com.hacybeyker.cartera.feature.home.domain.model.ExchangeValidation
 import com.hacybeyker.cartera.feature.home.domain.model.PreparedExchange
 import com.hacybeyker.cartera.feature.home.domain.usecase.LoadExchangeUseCase
@@ -34,7 +35,8 @@ class ExchangeViewModel @Inject constructor(
     private val validateExchange: ValidateExchangeUseCase,
     private val startExchange: StartExchangeUseCase,
     private val observeFxQuotes: ObserveFxQuotesUseCase,
-    private val observeStreamStatus: ObserveMarketStreamStatusUseCase
+    private val observeStreamStatus: ObserveMarketStreamStatusUseCase,
+    private val observeBalancesHidden: ObserveBalancesHiddenUseCase
 ) : ViewModel() {
 
     private val state = MutableStateFlow(ExchangeUiState())
@@ -52,6 +54,7 @@ class ExchangeViewModel @Inject constructor(
                 state.update { it.copy(isReconnecting = status == MarketStreamStatus.RECONNECTING) }
             }
         }
+        launch { observeBalancesHidden().collect { hidden -> state.update { it.copy(balancesHidden = hidden) } } }
         state.collect { send(it) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), state.value)
 
