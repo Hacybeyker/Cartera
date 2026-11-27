@@ -42,10 +42,31 @@
 │                          # (domain / data / ui / di)
 ├── app/src/demoTools/     # Backend embebido y escenarios (solo debug y demo)
 ├── app/src/debug/res/xml/ # Tráfico sin TLS en debug: 127.0.0.1 y 10.0.2.2 (la variante demo tiene el suyo, solo con 127.0.0.1)
+├── kit/                   # Unidad `cartera-kit` (Kotlin puro para la JVM): build de Gradle propio, con su versión y su CHANGELOG
+├── maven-repo/            # Repositorio Maven de archivos: el `cartera-kit` publicado que consumen `app` y `:legacy`
+├── local-modules.properties # `cartera-kit=true` pasa la unidad a fuente (solo en local; se versiona en `false`)
 ├── AGENTS.md              # Reglas del proyecto para agentes de IA (CLAUDE.md lo importa)
 └── gradle/
-    └── libs.versions.toml # Catálogo centralizado de versiones
+    └── libs.versions.toml # Catálogo centralizado de versiones (también la versión fijada de `cartera-kit`)
 ```
+
+### Unidad publicada `cartera-kit`
+
+`kit/` es una librería de Kotlin puro, sin Android, con la fábrica de `Idempotency-Key` que usan `app` y `:legacy`.
+No es un módulo de este build: tiene su `settings.gradle.kts`, su versión (`kit/gradle.properties`) y su changelog
+(`kit/CHANGELOG.md`), y se publica como `com.hacybeyker.cartera:cartera-kit` en `maven-repo/`. Los dos módulos
+consumen ese jar con la versión fijada en `gradle/libs.versions.toml` (`carteraKit`), así que **editar `kit/` no cambia
+la app** hasta publicar una versión nueva y subir la versión fijada.
+
+```bash
+./gradlew -p kit check      # Verifica la unidad: ktlint, detekt, tests y cobertura (el CI no lo corre)
+./gradlew -p kit publish    # Publica en maven-repo/ la versión de kit/gradle.properties
+```
+
+Para ver en la app un cambio de la unidad sin publicarla, pon `cartera-kit=true` en `local-modules.properties`: el
+build toma `kit/` en fuente en vez del jar, y `false` lo devuelve al artefacto. Con la unidad en fuente,
+`./gradlew :app:dependencies --configuration debugRuntimeClasspath | grep cartera-kit` muestra `-> project ':kit'`.
+Ese cambio es configuración local: el archivo se versiona en `false`.
 
 ---
 

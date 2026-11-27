@@ -99,6 +99,7 @@ composeCompiler {
 
 dependencies {
     implementation(project(":legacy"))
+    implementation(libs.cartera.kit)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.biometric)

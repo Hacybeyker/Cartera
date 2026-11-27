@@ -6,10 +6,10 @@ import com.hacybeyker.cartera.core.domain.AppError
 import com.hacybeyker.cartera.core.domain.Outcome
 import com.hacybeyker.cartera.core.domain.exchange.ExchangeOrder
 import com.hacybeyker.cartera.core.domain.exchange.exchangeFieldErrors
-import com.hacybeyker.cartera.core.domain.idempotency.IdempotencyKeyFactory
 import com.hacybeyker.cartera.core.domain.market.GetFxRatesUseCase
 import com.hacybeyker.cartera.feature.exchange.domain.usecase.ConfirmExchangeUseCase
 import com.hacybeyker.cartera.feature.exchange.ui.isExchangeRejection
+import com.hacybeyker.cartera.kit.idempotency.IdempotencyKeyFactory
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject

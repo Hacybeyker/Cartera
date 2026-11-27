@@ -1,5 +1,6 @@
 package com.hacybeyker.cartera.legacy.pin
 
+import com.hacybeyker.cartera.kit.idempotency.IdempotencyKeyFactory
 import com.hacybeyker.cartera.legacy.core.domain.LegacyError
 import com.hacybeyker.cartera.legacy.core.domain.RemoteResult
 import com.hacybeyker.cartera.legacy.core.domain.SchedulerProvider
@@ -8,7 +9,7 @@ import com.hacybeyker.cartera.legacy.core.mvp.BasePresenter
 import com.hacybeyker.cartera.legacy.flow.domain.PaymentFlow
 import com.hacybeyker.cartera.legacy.integration.LegacyPinPadSeed
 import com.hacybeyker.cartera.legacy.payment.domain.BillPayment
-import com.hacybeyker.cartera.legacy.payment.domain.IdempotencyKeyFactory
+import com.hacybeyker.cartera.legacy.payment.domain.LegacyIdempotencyKeys
 import com.hacybeyker.cartera.legacy.payment.domain.PaymentOrder
 import com.hacybeyker.cartera.legacy.payment.domain.PaymentRepository
 import com.hacybeyker.cartera.legacy.pin.domain.PinFailure
@@ -21,7 +22,7 @@ class PinPresenter @Inject constructor(
     private val repository: PaymentRepository,
     private val flow: PaymentFlow,
     private val padSeed: LegacyPinPadSeed,
-    private val idempotencyKeys: IdempotencyKeyFactory,
+    @LegacyIdempotencyKeys private val idempotencyKeys: IdempotencyKeyFactory,
     private val schedulers: SchedulerProvider
 ) : BasePresenter<PinView, PinViewState>(PinViewState()) {
 
@@ -44,7 +45,7 @@ class PinPresenter @Inject constructor(
     fun onDigit(digit: Int) {
         if (!acceptsInput || !keyboard.append(digit)) return
         update { it.copy(filled = keyboard.filled, invalidPin = false) }
-        if (keyboard.isFull) pay(flow.paymentOrder(keyboard.takePin(), idempotencyKeys.create()))
+        if (keyboard.isFull) pay(flow.paymentOrder(keyboard.takePin(), idempotencyKeys.newKey()))
     }
 
     fun onDelete() {

@@ -94,8 +94,12 @@
 - Lint de los contratos con Spectral (`.spectral.yaml`, `spectral:oas` y `spectral:asyncapi`, cero problemas) en un job `contract` del CI, independiente de los demás.
 - Tests de contrato en la JVM (`demo/contract/`, con `openapi-request-validator-core` 3.0.0, solo en tests): validan las respuestas del backend embebido y los ejemplos contra los esquemas de `openapi.yaml`, incluida la constancia `text/html`, y los campos que el esquema no declara.
 - Propiedad de Gradle `cartera.baseUrl`: cambia `BASE_URL` solo en debug (la URL debe terminar en `/`, o el build falla) para correr la app contra un mock del contrato desde el emulador (`http://10.0.2.2:4010/`).
+- Unidad `cartera-kit` (`kit/`): una librería de Kotlin puro con su propio build de Gradle, su versión y su changelog, publicada como `com.hacybeyker.cartera:cartera-kit` 1.0.0 en `maven-repo/`, un repositorio Maven de archivos versionado en el repo. Se verifica con `./gradlew -p kit check` y se publica con `./gradlew -p kit publish`.
+- `local-modules.properties`: con `cartera-kit=true` el build toma `kit/` en fuente en vez del artefacto publicado; se versiona en `false`.
 
 ### Changed
+- La fábrica de `Idempotency-Key` deja de estar copiada en `app` y en `:legacy` y pasa a `cartera-kit`: los dos módulos consumen el artefacto con la versión fijada en `gradle/libs.versions.toml` (`carteraKit`).
+- Dependabot ignora `com.hacybeyker.cartera:cartera-kit`, que no está en ningún repositorio público.
 - Las herramientas de demo se declaran en el manifest de cada variante (`app/src/debug/` y `app/src/demo/`) en vez de en uno compartido en `demoTools`; el permiso `ACCESS_LOCAL_NETWORK` queda solo en debug.
 - `AGENTS.md` deja de prohibir que un agente ejecute la app o haga commits, y marca `docs/ALCANCE-*` como lectura vedada para quien investiga la app sin conocer sus casos sembrados.
 - El desglose usa un Crossfade entre sus estados (carga, error y contenido).

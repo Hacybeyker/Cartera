@@ -127,7 +127,7 @@ Un commit local por bloque, con el DoD en verde. Sin push.
 | Bloque | Contenido | Estado |
 |---|---|---|
 | 0 | Reglas de `AGENTS.md` (U1) y manifest por variante (T6, U2). | hecho |
-| 1 | Unidad publicada `cartera-kit` (T1, U3, U4). | pendiente |
+| 1 | Unidad publicada `cartera-kit` (T1, U3, U4). | hecho |
 | 2 | Temas del perfil: mensaje transitorio (T4), Turbine, `suspendRunCatching`, deep link (T3) con B4, accesibilidad y fuente al 200 %, `derivedStateOf` y efecto de ciclo de vida, clase Java en `:legacy` (T5). | pendiente |
 | 3 | Room (U5) con B1 y DataStore (U6) con B2 y B3. | pendiente |
 | 4 | Casos de rendimiento 8 a 13 (U7). | pendiente |
@@ -139,3 +139,14 @@ Un commit local por bloque, con el DoD en verde. Sin push.
 Cada bloque anota aquí lo que eligió donde el alcance no lo fijaba: qué, por qué, la alternativa descartada y dónde se aplicó.
 
 - **Bloque 0.** El manifest compartido se repartió en `app/src/debug/AndroidManifest.xml` y `app/src/demo/AndroidManifest.xml`; `DemoToolsManifestTest` fija que declaran el mismo provider y el mismo receptor. Alternativa descartada: conservar el redirigido y documentarlo (la instrumentación de medición se genera en el lugar estándar y se habría ignorado sin error).
+- **Bloque 1.** Lo que el alcance no fijaba de `cartera-kit`:
+  - **API unificada con `newKey()`.** Las dos copias solo diferían en el nombre del método (`newKey()` en `app`, `create()` en `:legacy`) y en un KDoc de `:legacy` que hablaba de la clave de operaciones; la implementación era idéntica. Quedó `newKey()`, lo más conservador: `app` lo usa en cuatro lugares y `:legacy` en uno. Alternativa descartada: `create()`. Dónde: `kit/src/main/kotlin/com/hacybeyker/cartera/kit/idempotency/` y `PinPresenter`.
+  - **Tests.** Los dos tests de las copias (uno en `RemoteTransferRepositoryTest` y otro en `RemotePaymentRepositoryTest`) se mudaron sin relajarse a `UuidIdempotencyKeyFactoryTest`, en `kit/`.
+  - **`@Provides` y un calificador en `:legacy`.** La librería no lleva `@Inject` para no depender de `javax.inject`: cada módulo la entrega con `@Provides` (`CoreDataModule`, `LegacyBindingsModule`). Al ser ya el mismo tipo, los dos bindings chocarían en el grafo de Hilt, así que `:legacy` califica el suyo con `@LegacyIdempotencyKeys` (`legacy/payment/domain/`), como ya hace con `@LegacyNetwork`. Alternativa descartada: un solo binding en `app` (dejaría a `:legacy` esperando algo de quien lo aloja sin declararlo en `integration/`).
+  - **Versión en `kit/gradle.properties`** (`group` y `version`): Gradle la lee sin código, también cuando `kit/` entra como build incluido. Alternativa descartada: un archivo de versión propio que el script tendría que leer.
+  - **`kotlin-jvm` en el catálogo raíz** (`org.jetbrains.kotlin.jvm`, `version.ref = "kotlin"`): `kit/` reusa el catálogo y el alias no existía, porque los módulos Android usan el Kotlin integrado de AGP 9.
+  - **Java 11 sin toolchain.** `jvmTarget` 11, `-Xjdk-release=11` y `sourceCompatibility`/`targetCompatibility` 11: compila con el JDK 21 del proyecto sin bajar otro y no deja pasar una API posterior a Java 11. Alternativa descartada: `jvmToolchain(11)`, que exige un JDK 11 instalado o el resolver de foojay en otro settings.
+  - **ktlint, detekt y Kover, los tres.** ktlint toma el `.editorconfig` de la raíz; detekt apunta a `../config/detekt/detekt.yml`; Kover solo declara su 90 %, sin filtros. No se copió ningún archivo de reglas: lo repetido es el cableado (`android.set(true)`, `buildUponDefaultConfig`, la ruta del config y el 90). Los tres entran en `./gradlew -p kit check`. Quedan fuera Android Lint (no es Android), Roborazzi y Sonar.
+  - **Qué se publica.** Jar, pom, module y `maven-metadata.xml`, con los checksums que Gradle escribe por defecto (`md5`, `sha1`, `sha256` y `sha512`); sin jar de fuentes. `maven-metadata.xml` lleva la fecha de publicación (`lastUpdated`), así que republicar la misma versión lo cambia aunque el jar sea idéntico: la regla "una versión publicada no se vuelve a publicar" está en `AGENTS.md` y en `kit/CHANGELOG.md`. Alternativa descartada: hacer fallar `publish` si la versión ya existe (lógica de build que el alcance no pide).
+  - **Lectura de `local-modules.properties`.** El `settings.gradle.kts` raíz lo lee con `java.util.Properties`; Gradle lo registra como entrada de la caché de configuración (cambiar el valor la invalida sola). Un archivo o una clave ausentes cuentan como `false`. La sustitución es explícita (`substitute(module(...)).using(project(":"))`) aunque la automática habría coincidido por coordenada.
+  - **Fuera de este bloque (U10):** el CI no corre `./gradlew -p kit check` ni comprueba que `maven-repo/` corresponda a `kit/`; `AGENTS.md` lo dice y lo pide en el DoD.

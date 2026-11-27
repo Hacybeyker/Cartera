@@ -1,0 +1,82 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.hacybeyker.cartera",
+    "module": "cartera-kit",
+    "version": "1.0.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.9.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 11,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "cartera-kit-1.0.0.jar",
+          "url": "cartera-kit-1.0.0.jar",
+          "size": 2545,
+          "sha512": "793fce987828335547bfa02521fd1bc9e8b3201f9b1c9cbca8d24b8a43f0aefe788cd0c866cf8f770c364394cb63f3c88fd7404245909a4fb9c3a039ce1e686b",
+          "sha256": "22686c965c07e2f3d1155d9229a3c6ec4e0ee5b0de356b9cb6de79f66e525977",
+          "sha1": "5d3cdba4bd1793ee4739208095fb3a70ecd4df14",
+          "md5": "f7e6f591ae8ce26381286796f2df60c6"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 11,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "cartera-kit-1.0.0.jar",
+          "url": "cartera-kit-1.0.0.jar",
+          "size": 2545,
+          "sha512": "793fce987828335547bfa02521fd1bc9e8b3201f9b1c9cbca8d24b8a43f0aefe788cd0c866cf8f770c364394cb63f3c88fd7404245909a4fb9c3a039ce1e686b",
+          "sha256": "22686c965c07e2f3d1155d9229a3c6ec4e0ee5b0de356b9cb6de79f66e525977",
+          "sha1": "5d3cdba4bd1793ee4739208095fb3a70ecd4df14",
+          "md5": "f7e6f591ae8ce26381286796f2df60c6"
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,5 @@
 package com.hacybeyker.cartera.feature.transfer.data
 
-import com.hacybeyker.cartera.core.data.idempotency.UuidIdempotencyKeyFactory
 import com.hacybeyker.cartera.core.data.network.ApiCaller
 import com.hacybeyker.cartera.core.data.network.CarteraHttpClient
 import com.hacybeyker.cartera.core.domain.AppError
@@ -19,7 +18,6 @@ import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
 
@@ -77,12 +75,5 @@ class RemoteTransferRepositoryTest {
         assertEquals(Outcome.Failure(AppError.InsufficientFunds), repository.transfer(ReferenceOrder))
         assertEquals(Outcome.Failure(AppError.DestinationNotFound), repository.transfer(ReferenceOrder))
         assertEquals(Outcome.Failure(AppError.CurrencyMismatch), repository.transfer(ReferenceOrder))
-    }
-
-    @Test
-    fun `uuid keys are new each time`() {
-        val keys = UuidIdempotencyKeyFactory()
-
-        assertNotEquals(keys.newKey(), keys.newKey())
     }
 }

@@ -9,7 +9,6 @@ import com.hacybeyker.cartera.legacy.core.domain.ProblemCode
 import com.hacybeyker.cartera.legacy.integration.LegacyApiConfig
 import com.hacybeyker.cartera.legacy.integration.LegacyHttpClient
 import com.hacybeyker.cartera.legacy.payment.data.RemotePaymentRepository
-import com.hacybeyker.cartera.legacy.payment.data.UuidIdempotencyKeyFactory
 import com.hacybeyker.cartera.legacy.payment.domain.PaymentOrder
 import com.hacybeyker.cartera.legacy.testing.RecordingSessionExpiry
 import com.hacybeyker.cartera.legacy.testing.Samples
@@ -19,8 +18,6 @@ import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -142,17 +139,6 @@ class RemotePaymentRepositoryTest {
         repository.voucher("PAY-9").test().assertError { (it as LegacyException).error == LegacyError.SessionExpired }
 
         assertEquals(1, expiry.calls)
-    }
-
-    @Test
-    fun `the idempotency keys are random uuids and never repeat`() {
-        val factory = UuidIdempotencyKeyFactory()
-
-        val keys = List(50) { factory.create() }
-
-        assertEquals(50, keys.toSet().size)
-        assertTrue(keys.all { Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}").matches(it) })
-        assertNotEquals(keys[0], keys[1])
     }
 
     private fun json(code: Int, body: String, type: String = "application/json") =

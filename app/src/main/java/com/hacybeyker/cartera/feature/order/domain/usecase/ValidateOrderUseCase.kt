@@ -1,7 +1,6 @@
 package com.hacybeyker.cartera.feature.order.domain.usecase
 
 import com.hacybeyker.cartera.core.domain.account.Account
-import com.hacybeyker.cartera.core.domain.idempotency.IdempotencyKeyFactory
 import com.hacybeyker.cartera.core.domain.market.OrderSide
 import com.hacybeyker.cartera.feature.order.domain.model.MarketOrder
 import com.hacybeyker.cartera.feature.order.domain.model.OrderDraft
@@ -10,6 +9,7 @@ import com.hacybeyker.cartera.feature.order.domain.model.OrderFieldError
 import com.hacybeyker.cartera.feature.order.domain.model.OrderFormData
 import com.hacybeyker.cartera.feature.order.domain.model.OrderValidation
 import com.hacybeyker.cartera.feature.order.domain.model.estimatedTotal
+import com.hacybeyker.cartera.kit.idempotency.IdempotencyKeyFactory
 import javax.inject.Inject
 
 /**

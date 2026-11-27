@@ -1,5 +1,6 @@
 package com.hacybeyker.cartera.legacy.testing
 
+import com.hacybeyker.cartera.kit.idempotency.IdempotencyKeyFactory
 import com.hacybeyker.cartera.legacy.account.domain.Account
 import com.hacybeyker.cartera.legacy.account.domain.AccountRepository
 import com.hacybeyker.cartera.legacy.billers.domain.Biller
@@ -14,7 +15,6 @@ import com.hacybeyker.cartera.legacy.integration.LegacyFeatureFlags
 import com.hacybeyker.cartera.legacy.integration.LegacyPinPadSeed
 import com.hacybeyker.cartera.legacy.integration.LegacySessionExpiry
 import com.hacybeyker.cartera.legacy.payment.domain.BillPayment
-import com.hacybeyker.cartera.legacy.payment.domain.IdempotencyKeyFactory
 import com.hacybeyker.cartera.legacy.payment.domain.PaymentOrder
 import com.hacybeyker.cartera.legacy.payment.domain.PaymentRepository
 import io.reactivex.rxjava3.core.Scheduler
@@ -122,5 +122,5 @@ class SequenceIdempotencyKeys : IdempotencyKeyFactory {
     var created = 0
         private set
 
-    override fun create(): String = "key-${++created}"
+    override fun newKey(): String = "key-${++created}"
 }
