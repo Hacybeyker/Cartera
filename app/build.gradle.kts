@@ -73,7 +73,6 @@ android {
                 kotlin.directories.add("src/demoTools/java")
                 res.directories.add("src/demoTools/res")
                 assets.directories.add("$rootDir/api/fixtures")
-                manifest.srcFile("src/demoTools/AndroidManifest.xml")
             }
         }
     }
@@ -149,7 +148,7 @@ tasks.withType<Test>().configureEach {
     systemProperty("cartera.rootDir", "$rootDir")
     // Los tests leen estos archivos por ruta: sin declararlos, Gradle daría por buena una corrida vieja.
     inputs.dir("$rootDir/api").withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(fileTree("src") { include("**/res/xml/network_security_config.xml") })
+    inputs.files(fileTree("src") { include("**/res/xml/network_security_config.xml", "*/AndroidManifest.xml") })
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
