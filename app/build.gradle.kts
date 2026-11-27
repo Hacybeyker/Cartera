@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
     alias(libs.plugins.kover)
@@ -75,6 +76,11 @@ android {
                 assets.directories.add("$rootDir/api/fixtures")
             }
         }
+        // MigrationTestHelper lee los esquemas exportados como assets, y los tests de la JVM solo ven los assets de
+        // debug (los de `src/test` no se empaquetan para ellos): por eso viajan en esa variante y en ninguna otra.
+        getByName("debug") {
+            assets.directories.add("$projectDir/schemas")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -91,6 +97,10 @@ android {
         checkReleaseBuilds = true
         lintConfig = file("$rootDir/lint.xml")
     }
+}
+
+room3 {
+    schemaDirectory("$projectDir/schemas")
 }
 
 composeCompiler {
@@ -115,6 +125,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.retrofit)
@@ -137,6 +149,7 @@ dependencies {
     // 3.5.1 que trae transitiva falla en la API 37 (llama a InputManager.getInstance(), que ya no existe).
     testImplementation(libs.androidx.espresso.core)
     testImplementation(libs.androidx.junit)
+    testImplementation(libs.androidx.room.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
@@ -179,6 +192,8 @@ kover {
             }
             excludes {
                 classes(
+                    // Los `*_Impl` son lo que genera Room (el DAO y la base): como lo que genera Hilt, no es código
+                    // del proyecto y queda fuera del gate.
                     "*_Impl",
                     "*_Impl$*",
                     "*_Factory",

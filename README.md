@@ -35,12 +35,14 @@
 ├── app/src/main/java/com/hacybeyker/cartera/
 │   ├── core/              # Compartido: design system y componentes comunes, dominio y datos de sesión,
 │   │                      # configuración, primer uso, cuentas y movimientos, mercado y portafolio,
-│   │                      # cliente del canal en vivo, paginación, cliente HTTP y marcas de contenido visible
+│   │                      # cliente del canal en vivo, paginación, cliente HTTP, marcas de contenido visible
+│   │                      # y la base local (database/: Room, con el historial de precios guardado)
 │   ├── navigation/        # CarteraApp (raíz), AppNavDisplay (Navigation 3), la pila de entrada y los
 │   │                      # enlaces de entrada (deeplink/)
 │   └── feature/<name>/    # splash, login, terms, onboarding, biometric, home, movements, transfer,
 │                          # market, order, exchange, help y legacy
 │                          # (domain / data / ui / di)
+├── app/schemas/           # Esquema de la base local, un JSON por versión (lo escribe Room al compilar)
 ├── app/src/demoTools/     # Backend embebido y escenarios (solo debug y demo)
 ├── app/src/debug/res/xml/ # Tráfico sin TLS en debug: 127.0.0.1 y 10.0.2.2 (la variante demo tiene el suyo, solo con 127.0.0.1)
 ├── kit/                   # Unidad `cartera-kit` (Kotlin puro para la JVM): build de Gradle propio, con su versión y su CHANGELOG
@@ -445,6 +447,16 @@ code=1006 por=servidor` seguido de un `WS#n+1 abierto` alrededor de 1 s después
   el precio promedio, el valor de mercado y la ganancia o pérdida.
 - Cambiar de rango pide solo `GET …/history?range=`; si falla, el error y su Reintentar quedan en el
   lugar del gráfico y el resto del detalle sigue a la vista.
+- El historial de **1S, 1M y 1A** se guarda en el dispositivo (Room, `cartera.db`) y vale un tiempo: 1S,
+  una hora; 1M, seis horas; 1A, veinticuatro horas. Dentro de ese tiempo, volver a ese rango dibuja lo
+  guardado sin pedir nada (en el registro `CarteraBackend` no aparece ningún `GET …/history?range=` de
+  ese rango) y sin pasar por la carga. Pasado ese tiempo, se dibuja lo guardado, se vuelve a pedir y lo
+  nuevo lo reemplaza; si esa petición falla, se queda lo guardado, sin error. La primera vez que se abre
+  un rango se ve la carga y se hace la petición de siempre. **1D no se guarda**: se pide cada vez.
+- Lo guardado sobrevive a cerrar la app y a cerrar sesión (es un dato público de mercado, no de la
+  cuenta) y no va a los respaldos del dispositivo. Restablecer datos (`RESET_DATA`) no lo borra, porque
+  es del backend; se vacía al borrar los datos de la app (`adb shell pm clear com.hacybeyker.cartera` o
+  `clearState` en Maestro, que también borran términos, onboarding y escenario).
 - El último punto de la serie es el precio vigente. En 1D, cada precio del canal mueve el precio, la
   tenencia y el último punto del gráfico; en 1S, 1M y 1A el gráfico queda como se cargó y solo cambian
   el precio y la tenencia.
@@ -614,7 +626,8 @@ páginas. Rotar o volver a una pantalla sin datos nuevos no repite la marca. Mar
 `orden_confirmacion`, `orden_resultado`, `cambio_confirmacion` y `cambio_resultado`. `login` se avisa
 cuando la pantalla ya sabe si muestra "Ingresar con huella". Tras una transferencia,
 `inicio_cuentas` se dispara otra vez cuando llegan las cuentas refrescadas. `accion_detalle` se repite
-con cada rango cargado. Los precios en vivo no repiten `mercado`, `portafolio` ni `accion_detalle`: solo
+con cada rango cargado; un rango guardado que ya venció la avisa dos veces, al dibujar lo guardado y al
+reemplazarlo por lo recién pedido. Los precios en vivo no repiten `mercado`, `portafolio` ni `accion_detalle`: solo
 la carga y el refresco del portafolio. Las cotizaciones en vivo tampoco repiten `cambio`: solo la carga
 y el refresco de las cuentas. Por defecto nadie escucha. Para
 recibirlas, agrega un `VisibleContentMarker` al conjunto desde un módulo de Hilt propio, sin tocar las
@@ -817,6 +830,10 @@ una vez y los tres gates reutilizan esa corrida. Aparte, el job `contract` corre
 
 Inicio y las listas de movimientos tienen además goldens con la fuente del sistema al 200 %
 (`*_fuente_200_{claro,oscuro}.png`): fijan que a ese tamaño nada se corta ni se monta.
+
+La base local (Room) también se prueba en la JVM: el DAO y el repositorio, contra la base real en
+memoria, y cada cambio de esquema, con `MigrationTestHelper` sobre los JSON de `app/schemas/`
+(`CarteraDatabaseMigrationTest`): lo guardado tiene que sobrevivir a la migración.
 
 ---
 

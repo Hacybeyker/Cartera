@@ -5,11 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.hacybeyker.cartera.core.domain.Outcome
 import com.hacybeyker.cartera.core.domain.flags.FeatureFlag
 import com.hacybeyker.cartera.core.domain.flags.IsFeatureEnabledUseCase
-import com.hacybeyker.cartera.core.domain.market.GetPriceHistoryUseCase
 import com.hacybeyker.cartera.core.domain.market.HistoryRange
 import com.hacybeyker.cartera.core.domain.market.MarketStreamStatus
 import com.hacybeyker.cartera.core.domain.market.ObserveMarketStreamStatusUseCase
+import com.hacybeyker.cartera.core.domain.market.ObservePriceHistoryUseCase
 import com.hacybeyker.cartera.core.domain.market.ObserveQuotesUseCase
+import com.hacybeyker.cartera.core.domain.market.PriceHistoryLoad
 import com.hacybeyker.cartera.core.domain.market.Quote
 import com.hacybeyker.cartera.core.domain.portfolio.GetPortfolioRevisionUseCase
 import com.hacybeyker.cartera.core.domain.portfolio.GetPortfolioUseCase
@@ -31,13 +32,14 @@ import kotlinx.coroutines.launch
 
 /**
  * Detalle de una acción. El precio, la tenencia y, en 1D, el último punto del gráfico siguen al canal en vivo; los
- * rangos largos se dibujan tal como se cargaron, con el último punto en el precio de ese momento.
+ * rangos largos se dibujan tal como se cargaron, con el último punto en el precio de ese momento, y salen de lo
+ * guardado mientras siga vigente ([ObservePriceHistoryUseCase]).
  */
 @HiltViewModel(assistedFactory = StockDetailViewModel.Factory::class)
 class StockDetailViewModel @AssistedInject constructor(
     @Assisted private val symbol: String,
     private val loadStockDetail: LoadStockDetailUseCase,
-    private val getPriceHistory: GetPriceHistoryUseCase,
+    private val observePriceHistory: ObservePriceHistoryUseCase,
     private val observeQuotes: ObserveQuotesUseCase,
     private val observeStreamStatus: ObserveMarketStreamStatusUseCase,
     private val getPortfolio: GetPortfolioUseCase,
@@ -149,25 +151,28 @@ class StockDetailViewModel @AssistedInject constructor(
         }
     }
 
+    // Lo guardado de un rango se dibuja sin pasar por la carga; si después llega uno más nuevo, lo reemplaza.
     private fun loadHistory(range: HistoryRange) {
         val live = lastQuote ?: return
         historyJob?.cancel()
-        state.update { it.copy(chart = ChartUiState(isLoading = true)) }
         historyJob = viewModelScope.launch {
-            when (val outcome = getPriceHistory(symbol, range)) {
-                is Outcome.Success -> state.update { current ->
-                    // El último punto empalma con el precio más reciente, que pudo cambiar mientras se cargaba.
-                    val price = (lastQuote ?: live).last
-                    current.copy(
-                        chart = ChartUiState(
-                            isLoading = false,
-                            chart = PriceChart.from(outcome.value.points.map { it.price }, price)
-                        ),
-                        contentVersion = current.contentVersion + 1
-                    )
-                }
-                is Outcome.Failure -> state.update {
-                    it.copy(chart = ChartUiState(isLoading = false, error = outcome.error))
+            observePriceHistory(symbol, range).collect { load ->
+                when (load) {
+                    PriceHistoryLoad.Loading -> state.update { it.copy(chart = ChartUiState(isLoading = true)) }
+                    is PriceHistoryLoad.Loaded -> state.update { current ->
+                        // El último punto empalma con el precio más reciente, que pudo cambiar mientras se cargaba.
+                        val price = (lastQuote ?: live).last
+                        current.copy(
+                            chart = ChartUiState(
+                                isLoading = false,
+                                chart = PriceChart.from(load.history.points.map { it.price }, price)
+                            ),
+                            contentVersion = current.contentVersion + 1
+                        )
+                    }
+                    is PriceHistoryLoad.Failed -> state.update {
+                        it.copy(chart = ChartUiState(isLoading = false, error = load.error))
+                    }
                 }
             }
         }

@@ -6,7 +6,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import java.time.Clock
 
-/** El reloj de pared, inyectado para que los vencimientos (la cotización del cambio) se prueben sin esperar. */
+/**
+ * El reloj de pared, inyectado para que los vencimientos (la cotización del cambio, la vigencia del historial de
+ * precios guardado) se prueben sin esperar.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object ClockModule {

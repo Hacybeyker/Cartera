@@ -7,10 +7,12 @@ import com.hacybeyker.cartera.core.data.market.MarketStreamUrl
 import com.hacybeyker.cartera.core.data.market.ReconnectWait
 import com.hacybeyker.cartera.core.data.market.RemoteMarketRepository
 import com.hacybeyker.cartera.core.data.market.WebSocketMarketStream
+import com.hacybeyker.cartera.core.data.market.history.OfflineFirstPriceHistoryRepository
 import com.hacybeyker.cartera.core.data.portfolio.InMemoryPortfolioChanges
 import com.hacybeyker.cartera.core.data.portfolio.RemotePortfolioRepository
 import com.hacybeyker.cartera.core.domain.market.MarketRepository
 import com.hacybeyker.cartera.core.domain.market.MarketStream
+import com.hacybeyker.cartera.core.domain.market.PriceHistoryRepository
 import com.hacybeyker.cartera.core.domain.portfolio.PortfolioChanges
 import com.hacybeyker.cartera.core.domain.portfolio.PortfolioRepository
 import dagger.Binds
@@ -34,6 +36,9 @@ abstract class MarketDataModule {
 
     @Binds
     abstract fun bindMarketRepository(repository: RemoteMarketRepository): MarketRepository
+
+    @Binds
+    abstract fun bindPriceHistoryRepository(repository: OfflineFirstPriceHistoryRepository): PriceHistoryRepository
 
     @Binds
     abstract fun bindMarketStream(stream: WebSocketMarketStream): MarketStream

@@ -104,6 +104,8 @@
 - `suspendRunCatching` (`core/common/`), el `runCatching` del código `suspend` que deja pasar la cancelación.
 - Tests de secuencia con Turbine sobre el canal en vivo: el estado al caer y reconectar, y los precios de un símbolo antes y después de la reconexión.
 - Enlace `cartera://movements/<id>`: abre el Detalle de ese movimiento sobre Home. Sin sesión espera a que termine la entrada (login y, si tocan, Términos, Onboarding y la oferta de huella); con la app en Home o más adentro se apila en el momento. Se abre una sola vez, y cerrar sesión descarta el que esperaba.
+- Detalle de acción: el historial de los rangos 1S, 1M y 1A se guarda en el dispositivo y se vuelve a pedir cuando vence (1S, una hora; 1M, seis horas; 1A, veinticuatro horas). Mientras vale, volver a ese rango dibuja el gráfico al instante y sin red; vencido, se ve lo guardado mientras llega lo nuevo, y si la petición falla se queda lo guardado. 1D se pide siempre.
+- Base local con Room 3 (`cartera.db`): esquema versionado en `app/schemas/`, migraciones explícitas con su test y fuera de los respaldos del dispositivo. Guarda solo datos públicos de mercado.
 
 ### Changed
 - La fábrica de `Idempotency-Key` deja de estar copiada en `app` y en `:legacy` y pasa a `cartera-kit`: los dos módulos consumen el artefacto con la versión fijada en `gradle/libs.versions.toml` (`carteraKit`).

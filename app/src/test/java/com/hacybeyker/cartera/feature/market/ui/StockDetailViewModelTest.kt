@@ -4,7 +4,6 @@ import com.hacybeyker.cartera.core.domain.AppError
 import com.hacybeyker.cartera.core.domain.Money
 import com.hacybeyker.cartera.core.domain.flags.FeatureFlag
 import com.hacybeyker.cartera.core.domain.flags.IsFeatureEnabledUseCase
-import com.hacybeyker.cartera.core.domain.market.GetPriceHistoryUseCase
 import com.hacybeyker.cartera.core.domain.market.HistoryRange
 import com.hacybeyker.cartera.core.domain.market.MarketStreamStatus
 import com.hacybeyker.cartera.core.domain.market.ObserveMarketStreamStatusUseCase
@@ -16,16 +15,21 @@ import com.hacybeyker.cartera.core.testing.FakeMarketRepository
 import com.hacybeyker.cartera.core.testing.FakeMarketStream
 import com.hacybeyker.cartera.core.testing.FakePortfolioChanges
 import com.hacybeyker.cartera.core.testing.FakePortfolioRepository
+import com.hacybeyker.cartera.core.testing.FakePriceHistoryDao
 import com.hacybeyker.cartera.core.testing.MainDispatcherRule
+import com.hacybeyker.cartera.core.testing.TestClock
 import com.hacybeyker.cartera.core.testing.TestPortfolio
+import com.hacybeyker.cartera.core.testing.observePriceHistoryUseCase
 import com.hacybeyker.cartera.core.testing.testQuote
 import com.hacybeyker.cartera.feature.market.domain.usecase.LoadStockDetailUseCase
 import com.hacybeyker.cartera.feature.market.ui.detail.StockDetailAction
 import com.hacybeyker.cartera.feature.market.ui.detail.StockDetailViewModel
+import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -49,10 +53,14 @@ class StockDetailViewModelTest {
     private val changes = FakePortfolioChanges()
     private val flags = FakeFeatureFlags()
 
+    /** Lo guardado de los rangos largos: lo comparten los detalles de un mismo test, como la base de la app. */
+    private val histories = FakePriceHistoryDao()
+    private val clock = TestClock(mainDispatcherRule.testDispatcher.scheduler, Instant.parse("2026-11-07T15:00:00Z"))
+
     private fun viewModel(symbol: String = "QORI") = StockDetailViewModel(
         symbol = symbol,
         loadStockDetail = LoadStockDetailUseCase(market, portfolio),
-        getPriceHistory = GetPriceHistoryUseCase(market),
+        observePriceHistory = observePriceHistoryUseCase(market, clock, histories),
         observeQuotes = ObserveQuotesUseCase(stream),
         observeStreamStatus = ObserveMarketStreamStatusUseCase(stream),
         getPortfolio = GetPortfolioUseCase(portfolio),
@@ -65,6 +73,13 @@ class StockDetailViewModelTest {
     /** Recolecta como la pantalla en STARTED; cancelarlo equivale a salir o pasar a segundo plano. */
     private fun TestScope.show(viewModel: StockDetailViewModel): Job =
         backgroundScope.launch { viewModel.uiState.collect {} }.also { runCurrent() }
+
+    private fun TestScope.select(viewModel: StockDetailViewModel, range: HistoryRange) {
+        viewModel.onAction(StockDetailAction.RangeSelected(range))
+        advanceUntilIdle()
+    }
+
+    private fun StockDetailViewModel.chartSeries(): List<Float>? = uiState.value.chart.chart?.series?.values?.toList()
 
     @Test
     fun `loads the price, the day data, the 1D chart and the holding`() = runTest {
@@ -196,6 +211,107 @@ class StockDetailViewModelTest {
         assertNull(viewModel.uiState.value.chart.error)
         assertEquals(listOf("QORI", "QORI/1D", "QORI/1M", "QORI/1M"), market.requests)
         assertEquals(2, viewModel.uiState.value.contentKey)
+    }
+
+    @Test
+    fun `the first time a long range shows the loading while it is asked`() = runTest {
+        val viewModel = viewModel()
+        show(viewModel)
+        advanceUntilIdle()
+        val gate = CompletableDeferred<Unit>().also { market.historyGate = it }
+
+        viewModel.onAction(StockDetailAction.RangeSelected(HistoryRange.YEAR))
+        runCurrent()
+        val asking = viewModel.uiState.value
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(asking.chart.isLoading)
+        assertNull(asking.chart.chart)
+        assertEquals(1, asking.contentKey)
+        assertEquals(listOf(114.8f, 116.1f, 115.5f), viewModel.chartSeries())
+        assertEquals(listOf("QORI", "QORI/1D", "QORI/1Y"), market.requests)
+    }
+
+    @Test
+    fun `a long range seen before is drawn again without asking`() = runTest {
+        val viewModel = viewModel()
+        show(viewModel)
+        advanceUntilIdle()
+        select(viewModel, HistoryRange.WEEK)
+        select(viewModel, HistoryRange.DAY)
+        market.historyGate = CompletableDeferred()
+
+        viewModel.onAction(StockDetailAction.RangeSelected(HistoryRange.WEEK))
+        advanceUntilIdle()
+
+        val week = viewModel.uiState.value
+        assertEquals(listOf("QORI", "QORI/1D", "QORI/1W", "QORI/1D"), market.requests)
+        assertFalse(week.chart.isLoading)
+        assertEquals(listOf(114.8f, 116.1f, 115.5f), viewModel.chartSeries())
+        assertEquals(4, week.contentKey)
+    }
+
+    @Test
+    fun `what one detail stored serves the next detail of that stock`() = runTest {
+        val first = viewModel()
+        show(first)
+        advanceUntilIdle()
+        select(first, HistoryRange.MONTH)
+
+        val second = viewModel()
+        show(second)
+        advanceUntilIdle()
+        select(second, HistoryRange.MONTH)
+
+        assertEquals(listOf("QORI", "QORI/1D", "QORI/1M", "QORI", "QORI/1D"), market.requests)
+        assertEquals(listOf(114.8f, 116.1f, 115.5f), second.chartSeries())
+    }
+
+    @Test
+    fun `an expired range shows what was stored while it asks again and then the new one`() = runTest {
+        val viewModel = viewModel()
+        show(viewModel)
+        advanceUntilIdle()
+        select(viewModel, HistoryRange.WEEK)
+        select(viewModel, HistoryRange.DAY)
+        advanceTimeBy(2 * HOUR)
+        market.historyPrices = listOf("118.00", "119.00", "120.00").map { it.toBigDecimal() }
+        val gate = CompletableDeferred<Unit>().also { market.historyGate = it }
+
+        viewModel.onAction(StockDetailAction.RangeSelected(HistoryRange.WEEK))
+        runCurrent()
+        val stored = viewModel.uiState.value
+        val storedSeries = viewModel.chartSeries()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(stored.chart.isLoading)
+        assertEquals(listOf(114.8f, 116.1f, 115.5f), storedSeries)
+        assertEquals(4, stored.contentKey)
+        assertEquals(listOf("QORI", "QORI/1D", "QORI/1W", "QORI/1D", "QORI/1W"), market.requests)
+        assertEquals(listOf(118f, 119f), viewModel.chartSeries())
+        assertEquals(5, viewModel.uiState.value.contentKey)
+    }
+
+    @Test
+    fun `an expired range whose request fails keeps what was stored`() = runTest {
+        val viewModel = viewModel()
+        show(viewModel)
+        advanceUntilIdle()
+        select(viewModel, HistoryRange.WEEK)
+        select(viewModel, HistoryRange.DAY)
+        advanceTimeBy(2 * HOUR)
+        market.historyError = AppError.Network
+
+        select(viewModel, HistoryRange.WEEK)
+
+        val state = viewModel.uiState.value
+        assertEquals("QORI/1W", market.requests.last())
+        assertNull(state.chart.error)
+        assertFalse(state.chart.isLoading)
+        assertEquals(listOf(114.8f, 116.1f, 115.5f), viewModel.chartSeries())
+        assertEquals(4, state.contentKey)
     }
 
     @Test
@@ -371,5 +487,9 @@ class StockDetailViewModelTest {
         held.onAction(StockDetailAction.TradeSheetDismissed)
         runCurrent()
         assertFalse(held.uiState.value.isTradeSheetVisible)
+    }
+
+    private companion object {
+        const val HOUR = 3_600_000L
     }
 }
