@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.hacybeyker.cartera.R
@@ -75,6 +77,8 @@ private fun SummaryHeader(summary: PortfolioSummary) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            // El título y sus tres cifras se leen de una vez, no como cuatro elementos sueltos.
+            .semantics(mergeDescendants = true) {}
             .padding(MaterialTheme.spacing.screen),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.xs)
     ) {
@@ -120,7 +124,7 @@ private fun HoldingRow(holding: HoldingItem, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = MaterialTheme.spacing.screen, vertical = MaterialTheme.spacing.md)
             .testTag(PortfolioTestTags.holding(holding.symbol)),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),

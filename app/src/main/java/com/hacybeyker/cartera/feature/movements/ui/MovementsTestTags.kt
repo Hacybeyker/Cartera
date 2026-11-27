@@ -15,7 +15,11 @@ object AccountMovementsTestTags {
 object MovementDetailTestTags {
     const val SCREEN = "movimiento_detalle"
     const val AMOUNT = "movimiento_monto"
+    const val COPY_OPERATION_NUMBER = "movimiento_copiar_operacion"
     const val BREAKDOWN = "movimiento_ver_desglose"
+
+    /** El aviso transitorio (snackbar). */
+    const val MESSAGE = "movimiento_aviso"
     const val STATES = "movimiento"
     const val MARK = "movimiento_detalle"
 }

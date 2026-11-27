@@ -96,12 +96,22 @@
 - Propiedad de Gradle `cartera.baseUrl`: cambia `BASE_URL` solo en debug (la URL debe terminar en `/`, o el build falla) para correr la app contra un mock del contrato desde el emulador (`http://10.0.2.2:4010/`).
 - Unidad `cartera-kit` (`kit/`): una librería de Kotlin puro con su propio build de Gradle, su versión y su changelog, publicada como `com.hacybeyker.cartera:cartera-kit` 1.0.0 en `maven-repo/`, un repositorio Maven de archivos versionado en el repo. Se verifica con `./gradlew -p kit check` y se publica con `./gradlew -p kit publish`.
 - `local-modules.properties`: con `cartera-kit=true` el build toma `kit/` en fuente en vez del artefacto publicado; se versiona en `false`.
+- Detalle de movimiento: **Copiar** junto al n.º de operación, que lo deja en el portapapeles y muestra unos segundos el aviso "Número de operación copiado" al pie de la pantalla.
+- Botón **Volver arriba** en las listas de movimientos (Inicio y cada cuenta): aparece cuando la primera fila ya no se ve y lleva la lista al inicio.
+- Accesibilidad: las filas que se tocan en las listas (movimientos, cuentas, opciones de Más, acciones, Mi portafolio y tenencias) se anuncian como un botón, y el resumen de Mi portafolio se lee de una vez.
+- Goldens de Inicio y de las listas de movimientos con la fuente del sistema al 200 %.
+- Servicios clásicos acepta el código de cliente con los espacios, guiones y puntos con que viene en el recibo: se quitan antes de validarlo y de enviarlo. La regla vive en una clase Java de `:legacy` (`CustomerCodeNormalizer`), la primera del proyecto.
+- `suspendRunCatching` (`core/common/`), el `runCatching` del código `suspend` que deja pasar la cancelación.
+- Tests de secuencia con Turbine sobre el canal en vivo: el estado al caer y reconectar, y los precios de un símbolo antes y después de la reconexión.
 
 ### Changed
 - La fábrica de `Idempotency-Key` deja de estar copiada en `app` y en `:legacy` y pasa a `cartera-kit`: los dos módulos consumen el artefacto con la versión fijada en `gradle/libs.versions.toml` (`carteraKit`).
 - Dependabot ignora `com.hacybeyker.cartera:cartera-kit`, que no está en ningún repositorio público.
 - Las herramientas de demo se declaran en el manifest de cada variante (`app/src/debug/` y `app/src/demo/`) en vez de en uno compartido en `demoTools`; el permiso `ACCESS_LOCAL_NETWORK` queda solo en debug.
 - `AGENTS.md` deja de prohibir que un agente ejecute la app o haga commits, y marca `docs/ALCANCE-*` como lectura vedada para quien investiga la app sin conocer sus casos sembrados.
+- Con la fuente del sistema al 150 % o más, la fila de un movimiento muestra el monto debajo de la fecha y la descripción en hasta tres líneas, en vez de recortarla a una palabra y partir la fecha.
+- Seguridad vuelve a leer si el dispositivo tiene huella cada vez que la app regresa a primer plano: tras registrar o quitar una huella en Ajustes, el interruptor ya refleja el cambio sin salir de la pantalla.
+- El baúl del `deviceToken` (`KeystoreDeviceTokenVault`) decide en un solo lugar qué fallo borra lo guardado: solo uno criptográfico; cualquier otro sigue su camino, como antes.
 - El desglose usa un Crossfade entre sus estados (carga, error y contenido).
 - Inicio y Movimientos vuelven a pedir sus datos al mostrarse solo si una transferencia los cambió; Inicio refresca solo las cuentas.
 - El tab Mercado deja de ser "Próximamente"; tocar una acción o Mi portafolio lleva al Detalle de acción y a Mi portafolio.

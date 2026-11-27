@@ -3,6 +3,7 @@ package com.hacybeyker.cartera.core.data.biometric
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.hacybeyker.cartera.core.common.IoDispatcher
+import com.hacybeyker.cartera.core.common.suspendRunCatching
 import com.hacybeyker.cartera.core.domain.biometric.DeviceTokenState
 import com.hacybeyker.cartera.core.domain.biometric.DeviceTokenVault
 import com.hacybeyker.cartera.core.domain.biometric.PendingSeal
@@ -62,12 +63,16 @@ class KeystoreDeviceTokenVault @Inject constructor(
     override suspend fun clear() = withContext(io) { wipe() }
 
     private suspend fun decrypt(cipher: Cipher, ciphertext: ByteArray): VaultResult<String> = withContext(io) {
-        try {
-            VaultResult.Success(cipher.doFinal(ciphertext).decodeToString())
-        } catch (_: GeneralSecurityException) {
-            wipe()
-            VaultResult.Invalidated
-        }
+        suspendRunCatching<VaultResult<String>> { VaultResult.Success(cipher.doFinal(ciphertext).decodeToString()) }
+            .orWipe { VaultResult.Invalidated }
+    }
+
+    // Solo un fallo criptográfico (la clave ya no sirve, lo guardado se alteró) borra lo guardado: cualquier otro
+    // es un error de programación y sigue su camino.
+    private inline fun <T> Result<T>.orWipe(fallback: () -> T): T = getOrElse { failure ->
+        if (failure !is GeneralSecurityException) throw failure
+        wipe()
+        fallback()
     }
 
     private suspend fun invalidated(): VaultResult<Nothing> {
@@ -93,16 +98,13 @@ class KeystoreDeviceTokenVault @Inject constructor(
 
     private inner class Sealer(private val cipher: Cipher) : PendingSeal {
         override suspend fun seal(deviceToken: String): Boolean = withContext(io) {
-            try {
+            suspendRunCatching {
                 val ciphertext = cipher.doFinal(deviceToken.encodeToByteArray())
                 preferences.edit()
                     .putString(KEY_CIPHERTEXT, encoder.encodeToString(ciphertext))
                     .putString(KEY_IV, encoder.encodeToString(cipher.iv))
                     .commit()
-            } catch (_: GeneralSecurityException) {
-                wipe()
-                false
-            }
+            }.orWipe { false }
         }
 
         override suspend fun discard() = withContext(io) { wipe() }

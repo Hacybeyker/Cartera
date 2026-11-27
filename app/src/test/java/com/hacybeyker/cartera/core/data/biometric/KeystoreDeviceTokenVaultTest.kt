@@ -135,6 +135,40 @@ class KeystoreDeviceTokenVaultTest {
     }
 
     @Test
+    fun `a failure that is not cryptographic while opening is not taken for an invalidated key`() = runTest {
+        val vault = sealed("dvc_secret")
+        // Un cifrador sin inicializar es un error de programación, no una clave que dejó de servir.
+        prompter.answersWith = Cipher.getInstance("AES/GCM/NoPadding")
+
+        val failure = try {
+            vault.open()
+            null
+        } catch (thrown: IllegalStateException) {
+            thrown
+        }
+
+        assertNotNull(failure)
+        assertEquals(DeviceTokenState.READY, vault.state())
+    }
+
+    @Test
+    fun `a failure that is not cryptographic while sealing keeps the key`() = runTest {
+        prompter.answersWith = Cipher.getInstance("AES/GCM/NoPadding")
+        val pending = (vault().unlockForSealing() as VaultResult.Success).value
+
+        val failure = try {
+            pending.seal("dvc_secret")
+            null
+        } catch (thrown: IllegalStateException) {
+            thrown
+        }
+
+        assertNotNull(failure)
+        assertNotNull(ciphers.key)
+        assertTrue(preferences.all.isEmpty())
+    }
+
+    @Test
     fun `stored values that are not base64 count as nothing stored`() = runTest {
         preferences.edit().putString("device_token_ciphertext", "%%").putString("device_token_iv", "%%").commit()
 
@@ -199,13 +233,16 @@ class KeystoreDeviceTokenVaultTest {
 
     private class FakePrompter : BiometricPrompter {
         var authenticates = true
+
+        /** Si no es null, la huella devuelve este cifrador en vez del que recibió. */
+        var answersWith: Cipher? = null
         val purposes = mutableListOf<PromptPurpose>()
         val used = mutableListOf<Cipher>()
 
         override suspend fun authenticate(cipher: Cipher, purpose: PromptPurpose): PromptResult {
             purposes += purpose
             used += cipher
-            return if (authenticates) PromptResult.Authenticated(cipher) else PromptResult.Dismissed
+            return if (authenticates) PromptResult.Authenticated(answersWith ?: cipher) else PromptResult.Dismissed
         }
     }
 }

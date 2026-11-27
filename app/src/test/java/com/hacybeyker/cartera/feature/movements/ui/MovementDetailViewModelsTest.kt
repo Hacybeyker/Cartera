@@ -13,6 +13,7 @@ import com.hacybeyker.cartera.feature.movements.domain.usecase.GetMovementDetail
 import com.hacybeyker.cartera.feature.movements.ui.breakdown.MovementBreakdownAction
 import com.hacybeyker.cartera.feature.movements.ui.breakdown.MovementBreakdownViewModel
 import com.hacybeyker.cartera.feature.movements.ui.detail.MovementDetailAction
+import com.hacybeyker.cartera.feature.movements.ui.detail.MovementDetailMessage
 import com.hacybeyker.cartera.feature.movements.ui.detail.MovementDetailViewModel
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -33,11 +34,11 @@ class MovementDetailViewModelsTest {
     @Test
     fun `detail loads the movement`() = runTest {
         val viewModel = MovementDetailViewModel("MOV-002-0001", GetMovementDetailUseCase(repository))
-        assertTrue(viewModel.uiState.value.isLoading)
+        assertTrue(viewModel.uiState.value.detail.isLoading)
         advanceUntilIdle()
 
-        assertEquals(TestDetail, viewModel.uiState.value.content)
-        assertEquals(1, viewModel.uiState.value.contentKey)
+        assertEquals(TestDetail, viewModel.uiState.value.detail.content)
+        assertEquals(1, viewModel.uiState.value.detail.contentKey)
         assertEquals(listOf("MOV-002-0001"), repository.requested)
     }
 
@@ -46,14 +47,60 @@ class MovementDetailViewModelsTest {
         repository.failures += AppError.Network
         val viewModel = MovementDetailViewModel("MOV-002-0001", GetMovementDetailUseCase(repository))
         advanceUntilIdle()
-        assertEquals(AppError.Network, viewModel.uiState.value.error)
-        assertNull(viewModel.uiState.value.contentKey)
+        assertEquals(AppError.Network, viewModel.uiState.value.detail.error)
+        assertNull(viewModel.uiState.value.detail.contentKey)
 
         viewModel.onAction(MovementDetailAction.RetryClicked)
         advanceUntilIdle()
 
-        assertNull(viewModel.uiState.value.error)
-        assertEquals(TestDetail, viewModel.uiState.value.content)
+        assertNull(viewModel.uiState.value.detail.error)
+        assertEquals(TestDetail, viewModel.uiState.value.detail.content)
+    }
+
+    @Test
+    fun `detail starts without a message`() = runTest {
+        val viewModel = MovementDetailViewModel("MOV-002-0001", GetMovementDetailUseCase(repository))
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.userMessage)
+    }
+
+    @Test
+    fun `copying the operation number leaves its message pending until the screen confirms it`() = runTest {
+        val viewModel = MovementDetailViewModel("MOV-002-0001", GetMovementDetailUseCase(repository))
+        advanceUntilIdle()
+
+        viewModel.onAction(MovementDetailAction.OperationNumberCopied)
+        assertEquals(MovementDetailMessage.OPERATION_NUMBER_COPIED, viewModel.uiState.value.userMessage)
+
+        viewModel.onAction(MovementDetailAction.UserMessageShown)
+        assertNull(viewModel.uiState.value.userMessage)
+    }
+
+    @Test
+    fun `the message neither loads the detail again nor changes its content key`() = runTest {
+        val viewModel = MovementDetailViewModel("MOV-002-0001", GetMovementDetailUseCase(repository))
+        advanceUntilIdle()
+
+        viewModel.onAction(MovementDetailAction.OperationNumberCopied)
+        viewModel.onAction(MovementDetailAction.UserMessageShown)
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.detail.contentKey)
+        assertEquals(listOf("MOV-002-0001"), repository.requested)
+    }
+
+    @Test
+    fun `retrying keeps the pending message`() = runTest {
+        val viewModel = MovementDetailViewModel("MOV-002-0001", GetMovementDetailUseCase(repository))
+        advanceUntilIdle()
+        viewModel.onAction(MovementDetailAction.OperationNumberCopied)
+
+        viewModel.onAction(MovementDetailAction.RetryClicked)
+        advanceUntilIdle()
+
+        assertEquals(MovementDetailMessage.OPERATION_NUMBER_COPIED, viewModel.uiState.value.userMessage)
+        assertEquals(2, viewModel.uiState.value.detail.contentKey)
     }
 
     @Test

@@ -2,8 +2,6 @@ package com.hacybeyker.cartera.feature.movements.ui.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.hacybeyker.cartera.core.ui.LoadUiState
-import com.hacybeyker.cartera.feature.movements.domain.model.MovementDetail
 import com.hacybeyker.cartera.feature.movements.domain.usecase.GetMovementDetailUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -15,18 +13,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-sealed interface MovementDetailAction {
-    data object RetryClicked : MovementDetailAction
-}
-
 @HiltViewModel(assistedFactory = MovementDetailViewModel.Factory::class)
 class MovementDetailViewModel @AssistedInject constructor(
     @Assisted private val movementId: String,
     private val getMovementDetail: GetMovementDetailUseCase
 ) : ViewModel() {
 
-    private val state = MutableStateFlow(LoadUiState<MovementDetail>())
-    val uiState: StateFlow<LoadUiState<MovementDetail>> = state.asStateFlow()
+    private val state = MutableStateFlow(MovementDetailUiState())
+    val uiState: StateFlow<MovementDetailUiState> = state.asStateFlow()
 
     init {
         load()
@@ -35,14 +29,18 @@ class MovementDetailViewModel @AssistedInject constructor(
     fun onAction(action: MovementDetailAction) {
         when (action) {
             MovementDetailAction.RetryClicked -> load()
+            MovementDetailAction.OperationNumberCopied -> state.update {
+                it.copy(userMessage = MovementDetailMessage.OPERATION_NUMBER_COPIED)
+            }
+            MovementDetailAction.UserMessageShown -> state.update { it.copy(userMessage = null) }
         }
     }
 
     private fun load() {
-        state.update { it.loading() }
+        state.update { it.copy(detail = it.detail.loading()) }
         viewModelScope.launch {
             val outcome = getMovementDetail(movementId)
-            state.update { it.loaded(outcome) }
+            state.update { it.copy(detail = it.detail.loaded(outcome)) }
         }
     }
 

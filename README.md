@@ -310,7 +310,9 @@ tras el nuevo login, no se repiten Términos ni Onboarding.
 - Si el servidor ya no reconoce el dispositivo (`INVALID_DEVICE`, por ejemplo tras `RESET_DATA`) o se
   registró una huella nueva, la app borra lo guardado, oculta el botón y lo explica bajo el formulario.
 - **Más → Seguridad**: el interruptor "Ingresar con huella" activa el registro o lo desactiva
-  (`DELETE /auth/biometric` y se borran el token y la clave). Sin huella en el dispositivo queda
+  (`DELETE /auth/biometric` y se borran el token y la clave). Al volver a la app con Seguridad a la
+  vista (por ejemplo, tras registrar o quitar una huella en Ajustes), la pantalla vuelve a leer el
+  estado de la huella, sin llamar al servidor. Sin huella en el dispositivo queda
   deshabilitado. Cerrar sesión no borra el `deviceToken`.
 - El `deviceToken` cifrado queda fuera de los backups. `pm clear` (o `clearState`) lo borra y vuelve a
   mostrar la oferta.
@@ -351,9 +353,20 @@ Menú lateral ──► Mi portafolio · Cambio (tab) · Seguridad · Ayuda (pr�
 - **Inicio** pide `GET /me` y `GET /accounts` en paralelo. **Movimientos** carga al abrir el tab.
 - Las listas de movimientos se paginan por cursor, de a 20. Si falla la carga de más, aparece una fila
   con Reintentar al final y lo ya cargado se mantiene; el scroll no reintenta solo.
+- Cuando la primera fila de una lista de movimientos ya no se ve, aparece el botón **Volver arriba**
+  (abajo a la derecha), que lleva la lista al inicio sin pedir nada; al volver al inicio desaparece. La
+  lista deja espacio al final para que la última fila suba por encima del botón.
 - **Movimientos de cuenta** pide la cuenta y su primera página en paralelo. Detalle y Desglose se
   apilan sobre Home (sin barra inferior) y vuelven con `barra_volver` o Atrás. Un id que no existe
   (`NOT_FOUND`) se muestra como error sin Reintentar.
+- En el **Detalle**, **Copiar** deja el n.º de operación en el portapapeles y muestra unos segundos el
+  aviso "Número de operación copiado" al pie (un snackbar, no un diálogo). El aviso queda pendiente
+  hasta que terminó de mostrarse: si la pantalla rota a mitad, se ve otra vez; tras la muerte del
+  proceso no vuelve.
+- **Accesibilidad:** las filas que se tocan (movimientos, cuentas de Inicio, opciones de Más, acciones
+  y Mi portafolio en Mercado, tenencias) se anuncian como un solo botón con todo su texto, y el resumen
+  de Mi portafolio se lee de una vez. Con la fuente del sistema al 150 % o más, la fila de un
+  movimiento pasa el monto debajo de la fecha y deja a la descripción hasta tres líneas.
 - **Cerrar sesión** pide confirmación y deja la pila en `[Login]`; el próximo login no repite
   Términos ni Onboarding.
 
@@ -541,9 +554,9 @@ en su ventana (también los bottom sheets). La convención es snake_case en espa
 | Coach marks | `coach_capa`, `coach_paso_<n>` (1 a 3), `coach_siguiente` (también en el último paso, donde dice "Entendido"), `coach_omitir` |
 | Inicio | `inicio_pantalla`, `inicio_saludo`, `inicio_tab_cuentas`, `inicio_tab_movimientos` |
 | Inicio · Cuentas | `cuentas_lista`, `cuentas_item_<id>`, `cuentas_transferir` y estados `cuentas_*` |
-| Inicio · Movimientos | `movimientos_lista`, `movimientos_item_<id>`, `movimientos_mas_cargando`, `movimientos_mas_reintentar` y estados `movimientos_*` |
-| Movimientos de cuenta | `cuenta_pantalla`, `cuenta_saldo`, `cuenta_movimientos_lista`, `cuenta_movimientos_item_<id>`, `cuenta_movimientos_mas_reintentar` y estados `cuenta_*` |
-| Detalle | `movimiento_detalle`, `movimiento_monto`, `movimiento_ver_desglose` y estados `movimiento_*` |
+| Inicio · Movimientos | `movimientos_lista`, `movimientos_item_<id>`, `movimientos_mas_cargando`, `movimientos_mas_reintentar`, `movimientos_volver_arriba` (solo con la lista desplazada) y estados `movimientos_*` |
+| Movimientos de cuenta | `cuenta_pantalla`, `cuenta_saldo`, `cuenta_movimientos_lista`, `cuenta_movimientos_item_<id>`, `cuenta_movimientos_mas_reintentar`, `cuenta_movimientos_volver_arriba` (solo con la lista desplazada) y estados `cuenta_*` |
+| Detalle | `movimiento_detalle`, `movimiento_monto`, `movimiento_copiar_operacion`, `movimiento_ver_desglose`, `movimiento_aviso` (el snackbar, mientras se ve) y estados `movimiento_*` |
 | Desglose | `movimiento_desglose`, `desglose_ilustracion`, `desglose_linea_<n>` (desde 1) y estados `desglose_*` |
 | Mercado | `mercado_portafolio`, `mercado_lista`, `mercado_item_<symbol>`, `mercado_reconectando` y estados `mercado_*` |
 | Cambio | `cambio_pantalla`, `cambio_compra`, `cambio_venta`, `cambio_direccion`, `cambio_monto`, `cambio_origen`, `cambio_destino`, `cambio_estimado`, `cambio_como_calculamos`, `cambio_continuar`, `cambio_reconectando`, `<campo>_error` (`cambio_monto`, `cambio_origen`, `cambio_destino`) y estados `cambio_*` |
@@ -720,7 +733,8 @@ Más ► Servicios clásicos con `LegacyContract`, que lanza `LegacyActivity` y 
 `LegacySessionExpiry`, `LegacyContentMarker` y `LegacyFeatureFlags`, con los nombres de las marcas en
 `LegacyMarks`) y `app` las conecta con Hilt en `feature/legacy/`. Sus ids son `android:id` en snake_case con el prefijo
 `legacy_<pantalla>_<elemento>`. Pasa por los mismos gates que `app`: ktlint, detekt, Lint, Kover y goldens
-de Roborazzi en claro y oscuro.
+de Roborazzi en claro y oscuro. Casi todo es Kotlin; `CustomerCodeNormalizer` (`customer/domain/`) es Java y
+convive con él en el mismo source set: ktlint y detekt no la analizan, Lint y Kover sí.
 
 Servicios clásicos es el pago de servicios, que `:legacy` recorre con la pila de Fragments de
 `LegacyActivity`; la flecha de la barra y Atrás retroceden una pantalla y, en Empresas, cierran la Activity.
@@ -729,7 +743,7 @@ Al pagar, la Constancia queda como única pantalla: Atrás y Finalizar cierran l
 | Pantalla | Qué hace | Ids (`android:id`) |
 |---|---|---|
 | Empresas | Lista por rubro (`GET /billers?query=`); el buscador consulta al servidor mientras se escribe | `legacy_empresas_buscar`, `legacy_empresas_lista`, `legacy_empresas_cargando`, `legacy_empresas_vacio`. Las filas no tienen id: se eligen por texto |
-| Código de cliente | Valida el código con el formato de la empresa | `legacy_codigo_empresa`, `legacy_codigo_campo`, `legacy_codigo_continuar` |
+| Código de cliente | Quita del código los espacios, guiones y puntos con que viene en el recibo y lo valida con el formato de la empresa | `legacy_codigo_empresa`, `legacy_codigo_campo`, `legacy_codigo_continuar` |
 | Recibos pendientes | Casillas con período, vencimiento e importe, y el total elegido (`GET /billers/{id}/debts`) | `legacy_recibos_cliente`, `legacy_recibos_lista`, `legacy_recibos_total`, `legacy_recibos_continuar`, `legacy_recibos_vacio`, `legacy_recibos_cargando` |
 | Cuenta y resumen | Resumen de los recibos y cuenta de cargo en soles (`GET /accounts`) | `legacy_cuenta_resumen`, `legacy_cuenta_total`, `legacy_cuenta_grupo`, `legacy_cuenta_aviso`, `legacy_cuenta_continuar`, `legacy_cuenta_vacio`, `legacy_cuenta_cargando` |
 | Clave | Teclado de cuatro dígitos; al completar el cuarto envía el pago por sí solo (`POST /bill-payments`) | `legacy_clave_titulo`, `legacy_clave_puntos`, `legacy_clave_mensaje`, `legacy_clave_cargando`. El teclado no tiene id ni descripción: cada tecla es un nodo virtual de accesibilidad con su texto (`0` a `9` y `Borrar`) |
@@ -778,6 +792,9 @@ El CI encadena `test koverVerifyDebug verifyRoborazziDebug` en una sola invocaci
 una vez y los tres gates reutilizan esa corrida. Aparte, el job `contract` corre Spectral sobre
 `api/openapi.yaml` y `api/asyncapi.yaml` (cero problemas), sin depender de los demás. Los tests de contrato
 (`demo/contract/`) validan las respuestas del backend embebido y los ejemplos contra el esquema; Kover no los mide.
+
+Inicio y las listas de movimientos tienen además goldens con la fuente del sistema al 200 %
+(`*_fuente_200_{claro,oscuro}.png`): fijan que a ese tamaño nada se corta ni se monta.
 
 ---
 

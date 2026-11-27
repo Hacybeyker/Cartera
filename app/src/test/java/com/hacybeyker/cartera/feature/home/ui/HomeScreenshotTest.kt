@@ -125,6 +125,28 @@ class HomeScreenshotTest {
     }
 
     @Test
+    fun overviewAccountsAtLargeFont() = compose.captureLightAndDark("inicio_cuentas_fuente_200", fontScale = 2f) {
+        OverviewContent(uiState = loadedOverview, onAction = {}, accountsActions = noActions, onMenuClick = {}) {}
+    }
+
+    @Test
+    fun overviewMovementsTabAtLargeFont() =
+        compose.captureLightAndDark("inicio_movimientos_fuente_200", fontScale = 2f) {
+            OverviewContent(
+                uiState = loadedOverview.copy(selectedTab = OverviewTab.MOVEMENTS),
+                onAction = {},
+                accountsActions = noActions,
+                onMenuClick = {}
+            ) {
+                AllMovementsContent(
+                    uiState = movements(PagedList(previewMovements)),
+                    onAction = {},
+                    onMovementClick = {}
+                )
+            }
+        }
+
+    @Test
     fun movementsLoadMoreError() = compose.captureLightAndDark("movimientos_mas_error") {
         AllMovementsContent(
             uiState = movements(

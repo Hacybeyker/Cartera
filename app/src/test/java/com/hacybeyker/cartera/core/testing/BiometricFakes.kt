@@ -10,9 +10,15 @@ import com.hacybeyker.cartera.core.domain.biometric.VaultResult
 import com.hacybeyker.cartera.core.domain.config.AppConfigRepository
 import com.hacybeyker.cartera.core.domain.entry.ResolveEntryStepUseCase
 import com.hacybeyker.cartera.core.domain.firstrun.FirstRunRepository
+import kotlinx.coroutines.CompletableDeferred
 
 class FakeBiometricAvailability(var available: Boolean = true) : BiometricAvailability {
-    override fun isAvailable(): Boolean = available
+    var checks = 0
+
+    override fun isAvailable(): Boolean {
+        checks++
+        return available
+    }
 }
 
 /** Un baúl en memoria: la "huella" responde con [promptFailure], o con éxito si es `null`. */
@@ -24,13 +30,20 @@ class FakeDeviceTokenVault(var token: String? = null) : DeviceTokenVault {
     var discards = 0
     var clears = 0
 
-    override suspend fun state(): DeviceTokenState = when {
-        token == null -> DeviceTokenState.NONE
-        keyInvalidated -> {
-            token = null
-            DeviceTokenState.INVALIDATED
+    /** Si no es null, `state()` lee y espera a que se complete antes de responder: una lectura que llega tarde. */
+    var stateGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun state(): DeviceTokenState {
+        val state = when {
+            token == null -> DeviceTokenState.NONE
+            keyInvalidated -> {
+                token = null
+                DeviceTokenState.INVALIDATED
+            }
+            else -> DeviceTokenState.READY
         }
-        else -> DeviceTokenState.READY
+        stateGate?.await()
+        return state
     }
 
     override suspend fun unlockForSealing(): VaultResult<PendingSeal> {

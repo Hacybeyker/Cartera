@@ -60,6 +60,19 @@ class CustomerCodeFragmentTest {
     }
 
     @Test
+    fun `a code filled in with the separators of the bill opens the debts without them`() {
+        val activity = launch().get()
+
+        // El teclado numérico solo filtra lo que se teclea o se pega: un texto puesto por código (autocompletar,
+        // un servicio de accesibilidad) llega con sus separadores.
+        activity.findViewById<TextInputEditText>(R.id.legacy_codigo_campo).setText("100-200")
+        activity.findViewById<Button>(R.id.legacy_codigo_continuar).performClick()
+
+        assertEquals(listOf(LegacyScreen.DEBTS), HostEnvironment.navigated)
+        assertEquals("100200", presenters.flow.customerCode)
+    }
+
+    @Test
     fun `returning with a rejected code shows the message and the typed code`() {
         presenters.flow.chooseCustomerCode("999999")
         presenters.flow.rejectCustomerCode()
