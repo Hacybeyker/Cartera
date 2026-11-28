@@ -15,6 +15,9 @@ internal fun FeatureFlag.labelRes(): Int = when (this) {
     FeatureFlag.CHART_LIVE_PATH -> R.string.scenario_chart_live_path
     FeatureFlag.BILLERS_FULL_REBIND -> R.string.scenario_billers_full_rebind
     FeatureFlag.DEBTS_MAIN_DECODE -> R.string.scenario_debts_main_decode
+    FeatureFlag.STORAGE_EAGER_OPEN -> R.string.scenario_storage_eager_open
+    FeatureFlag.STOCK_DETAIL_STAGED_LOAD -> R.string.scenario_stock_detail_staged_load
+    FeatureFlag.EXCHANGE_DIRECT_START -> R.string.scenario_exchange_direct_start
 }
 
 @Composable

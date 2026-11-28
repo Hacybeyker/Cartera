@@ -26,6 +26,9 @@ class FeatureFlagsTest {
         assertFalse(BuildConfig.CHART_LIVE_PATH)
         assertFalse(BuildConfig.BILLERS_FULL_REBIND)
         assertFalse(BuildConfig.DEBTS_MAIN_DECODE)
+        assertFalse(BuildConfig.STORAGE_EAGER_OPEN)
+        assertFalse(BuildConfig.STOCK_DETAIL_STAGED_LOAD)
+        assertFalse(BuildConfig.EXCHANGE_DIRECT_START)
     }
 
     @Test
@@ -49,7 +52,10 @@ class FeatureFlagsTest {
                 "quotes_full_refresh",
                 "chart_live_path",
                 "billers_full_rebind",
-                "debts_main_decode"
+                "debts_main_decode",
+                "storage_eager_open",
+                "stock_detail_staged_load",
+                "exchange_direct_start"
             ),
             FeatureFlag.entries.map { it.key }
         )

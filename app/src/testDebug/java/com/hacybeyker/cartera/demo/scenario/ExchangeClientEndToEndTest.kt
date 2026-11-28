@@ -18,10 +18,13 @@ import com.hacybeyker.cartera.core.domain.account.GetAccountsRevisionUseCase
 import com.hacybeyker.cartera.core.domain.account.GetAccountsUseCase
 import com.hacybeyker.cartera.core.domain.exchange.ExchangeDirection
 import com.hacybeyker.cartera.core.domain.exchange.ExchangeOrder
+import com.hacybeyker.cartera.core.domain.flags.FeatureFlag
+import com.hacybeyker.cartera.core.domain.flags.IsFeatureEnabledUseCase
 import com.hacybeyker.cartera.core.domain.market.ObserveFxQuotesUseCase
 import com.hacybeyker.cartera.core.domain.market.ObserveMarketStreamStatusUseCase
 import com.hacybeyker.cartera.core.domain.preferences.ObserveBalancesHiddenUseCase
 import com.hacybeyker.cartera.core.testing.FakeDisplayPreferencesRepository
+import com.hacybeyker.cartera.core.testing.FakeFeatureFlags
 import com.hacybeyker.cartera.core.testing.FakeMarketStream
 import com.hacybeyker.cartera.core.testing.MainDispatcherRule
 import com.hacybeyker.cartera.core.testing.SequentialKeys
@@ -187,25 +190,12 @@ class ExchangeClientEndToEndTest {
     @Test
     fun `the tab opens the confirmation with a quote asked for at continue`() = runTest {
         login()
-        val stream = FakeMarketStream()
-        val viewModel = ExchangeViewModel(
-            loadExchange = LoadExchangeUseCase(accounts, market),
-            getAccounts = GetAccountsUseCase(accounts),
-            getAccountsRevision = GetAccountsRevisionUseCase(accountChanges),
-            validateExchange = validate,
-            startExchange = start,
-            observeFxQuotes = ObserveFxQuotesUseCase(stream),
-            observeStreamStatus = ObserveMarketStreamStatusUseCase(stream),
-            observeBalancesHidden = ObserveBalancesHiddenUseCase(FakeDisplayPreferencesRepository())
-        )
-        val loaded = viewModel.uiState.first { it.contentKey == 1 }
-        assertEquals("ACC-003", loaded.sourceAccountId)
+        val viewModel = tab()
+        fillReference(viewModel)
 
-        viewModel.onAction(ExchangeAction.AmountChanged("100"))
-        viewModel.onAction(ExchangeAction.AccountClicked(ExchangeAccountRole.DESTINATION))
-        viewModel.onAction(ExchangeAction.AccountSelected("ACC-002"))
-        assertEquals(pen("374.20"), viewModel.uiState.first { it.destinationAccountId != null }.estimatedCredit)
         viewModel.onAction(ExchangeAction.ContinueClicked)
+        // La petición sale cuando esta corrutina cede el hilo: al volver de la acción todavía no se pidió.
+        assertEquals(1, count("GET fx/rates"))
         val order = requireNotNull(viewModel.uiState.first { it.order != null }.order)
 
         // Una cotización en la carga y otra en Continuar: la confirmación empieza con la vigencia completa.
@@ -213,6 +203,66 @@ class ExchangeClientEndToEndTest {
         assertEquals("QTE-000002", order.quoteId)
         assertEquals(clock.now.plusSeconds(30), order.expiresAt.toInstant())
         assertEquals(pen("374.20"), success(confirm(order)).credited)
+    }
+
+    // El hilo del test hace de hilo principal (`Dispatchers.Main` es su dispatcher) y queda esperando dentro de la
+    // acción: si algo de la cadena real necesitara ese hilo para responder, este test no terminaría.
+    @Test
+    fun `with the direct start path the quote has answered when continue returns, and the confirmation is the same`() =
+        runTest {
+            login()
+            val viewModel = tab(FeatureFlag.EXCHANGE_DIRECT_START)
+            fillReference(viewModel)
+
+            viewModel.onAction(ExchangeAction.ContinueClicked)
+            assertEquals(2, count("GET fx/rates"))
+            val order = requireNotNull(viewModel.uiState.first { it.order != null }.order)
+
+            assertEquals(2, count("GET fx/rates"))
+            assertEquals("QTE-000002", order.quoteId)
+            assertEquals(clock.now.plusSeconds(30), order.expiresAt.toInstant())
+            assertEquals(pen("374.20"), success(confirm(order)).credited)
+        }
+
+    @Test
+    fun `with the direct start path a failed quote ends in the same error modal`() = runTest {
+        login()
+        val viewModel = tab(FeatureFlag.EXCHANGE_DIRECT_START)
+        fillReference(viewModel)
+        scenario.update(mapOf("failure_rate" to "default=0,fx_rates=100"))
+
+        viewModel.onAction(ExchangeAction.ContinueClicked)
+        assertEquals(2, count("GET fx/rates"))
+        val state = viewModel.uiState.first { it.dialogError != null }
+
+        assertEquals(AppError.Server, state.dialogError)
+        assertEquals(null, state.order)
+        assertEquals(false, state.isPreparing)
+    }
+
+    private fun tab(vararg enabled: FeatureFlag): ExchangeViewModel {
+        val stream = FakeMarketStream()
+        return ExchangeViewModel(
+            loadExchange = LoadExchangeUseCase(accounts, market),
+            getAccounts = GetAccountsUseCase(accounts),
+            getAccountsRevision = GetAccountsRevisionUseCase(accountChanges),
+            validateExchange = validate,
+            startExchange = start,
+            observeFxQuotes = ObserveFxQuotesUseCase(stream),
+            observeStreamStatus = ObserveMarketStreamStatusUseCase(stream),
+            observeBalancesHidden = ObserveBalancesHiddenUseCase(FakeDisplayPreferencesRepository()),
+            isFeatureEnabled = IsFeatureEnabledUseCase(FakeFeatureFlags(*enabled))
+        )
+    }
+
+    /** US$ 100 de la Cuenta Dólares, que el tab ya eligió, a la Cuenta Gastos. */
+    private suspend fun fillReference(viewModel: ExchangeViewModel) {
+        val loaded = viewModel.uiState.first { it.contentKey == 1 }
+        assertEquals("ACC-003", loaded.sourceAccountId)
+        viewModel.onAction(ExchangeAction.AmountChanged("100"))
+        viewModel.onAction(ExchangeAction.AccountClicked(ExchangeAccountRole.DESTINATION))
+        viewModel.onAction(ExchangeAction.AccountSelected("ACC-002"))
+        assertEquals(pen("374.20"), viewModel.uiState.first { it.destinationAccountId != null }.estimatedCredit)
     }
 
     /** Lo que hace el tab al tocar Continuar: una cotización nueva y el cambio validado con ella. */

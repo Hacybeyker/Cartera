@@ -59,7 +59,7 @@ class StockDetailViewModelTest {
 
     private fun viewModel(symbol: String = "QORI") = StockDetailViewModel(
         symbol = symbol,
-        loadStockDetail = LoadStockDetailUseCase(market, portfolio),
+        loadStockDetail = LoadStockDetailUseCase(market, portfolio, flags),
         observePriceHistory = observePriceHistoryUseCase(market, clock, histories),
         observeQuotes = ObserveQuotesUseCase(stream),
         observeStreamStatus = ObserveMarketStreamStatusUseCase(stream),
@@ -110,6 +110,27 @@ class StockDetailViewModelTest {
 
         assertFalse(cached.chartLivePath)
         assertTrue(live.chartLivePath)
+    }
+
+    @Test
+    fun `both loading paths show the same detail and report its content once`() = runTest {
+        val atOnce = viewModel()
+        show(atOnce)
+        advanceUntilIdle()
+        flags.enabled += FeatureFlag.STOCK_DETAIL_STAGED_LOAD
+        val inStages = viewModel()
+        show(inStages)
+        advanceUntilIdle()
+
+        val expected = atOnce.uiState.value
+        val state = inStages.uiState.value
+        assertEquals(expected.name, state.name)
+        assertEquals(expected.price, state.price)
+        assertEquals(expected.day, state.day)
+        assertEquals(expected.holding, state.holding)
+        assertEquals(atOnce.chartSeries(), inStages.chartSeries())
+        assertEquals(1, state.contentKey)
+        assertEquals(listOf("QORI", "QORI/1D", "QORI", "QORI/1D"), market.requests)
     }
 
     @Test

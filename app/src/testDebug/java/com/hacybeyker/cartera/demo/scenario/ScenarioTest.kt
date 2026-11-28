@@ -23,7 +23,8 @@ class ScenarioTest {
                 "tick_ms=2000 stream_drop_s=0 quote_ttl_s=30 pin_pad_seed=0 movements_full_page=false " +
                 "accounts_eager_refresh=false " +
                 "breakdown_rich_transition=false quotes_full_refresh=false chart_live_path=false " +
-                "billers_full_rebind=false debts_main_decode=false",
+                "billers_full_rebind=false debts_main_decode=false " +
+                "storage_eager_open=false stock_detail_staged_load=false exchange_direct_start=false",
             Scenario().describe()
         )
     }
@@ -296,6 +297,41 @@ class ScenarioTest {
     }
 
     @Test
+    fun `storage, detail and exchange flags are parsed from adb booleans and launch arguments text`() {
+        val adb = ScenarioParser.apply(
+            Scenario(),
+            mapOf("storage_eager_open" to true, "stock_detail_staged_load" to true, "exchange_direct_start" to true)
+        )
+        val launchArguments = ScenarioParser.apply(
+            Scenario(),
+            mapOf(
+                "storage_eager_open" to "true",
+                "stock_detail_staged_load" to "TRUE",
+                "exchange_direct_start" to "on"
+            )
+        )
+
+        assertEquals(
+            setOf(
+                FeatureFlag.STORAGE_EAGER_OPEN,
+                FeatureFlag.STOCK_DETAIL_STAGED_LOAD,
+                FeatureFlag.EXCHANGE_DIRECT_START
+            ),
+            adb.scenario.flags
+        )
+        assertTrue(adb.rejected.isEmpty())
+        assertTrue(adb.ignoredKeys.isEmpty())
+        assertEquals(
+            setOf(FeatureFlag.STORAGE_EAGER_OPEN, FeatureFlag.STOCK_DETAIL_STAGED_LOAD),
+            launchArguments.scenario.flags
+        )
+        assertEquals(listOf("exchange_direct_start=on"), launchArguments.rejected)
+        assertTrue(
+            adb.describe().contains("storage_eager_open=true stock_detail_staged_load=true exchange_direct_start=true")
+        )
+    }
+
+    @Test
     fun `flags not sent keep their value and defaults turn them off`() {
         val current = Scenario(flags = setOf(FeatureFlag.BREAKDOWN_RICH_TRANSITION))
 
@@ -362,5 +398,34 @@ class ScenarioTest {
 
         assertEquals(setOf(FeatureFlag.DEBTS_MAIN_DECODE), ScenarioStore(storage).load().flags)
         assertEquals(false, source.valueOf(FeatureFlag.BILLERS_FULL_REBIND))
+    }
+
+    @Test
+    fun `stored storage, detail and exchange flags survive, each on its own, and feed the client at once`() {
+        val storage = FakeScenarioStorage()
+        val store = ScenarioStore(storage)
+        val source = ScenarioFeatureFlagSource(store)
+        val added = listOf(
+            FeatureFlag.STORAGE_EAGER_OPEN,
+            FeatureFlag.STOCK_DETAIL_STAGED_LOAD,
+            FeatureFlag.EXCHANGE_DIRECT_START
+        )
+        added.forEach { assertEquals(false, source.valueOf(it)) }
+
+        added.forEach { flag ->
+            store.update(mapOf("defaults" to true, flag.key to true))
+
+            assertEquals("true", storage.values[flag.key])
+            assertEquals(setOf(flag), ScenarioStore(storage).load().flags)
+            FeatureFlag.entries.forEach { assertEquals(it == flag, source.valueOf(it)) }
+        }
+
+        store.update(mapOf("storage_eager_open" to true, "stock_detail_staged_load" to "true"))
+        store.update(mapOf("exchange_direct_start" to false))
+
+        assertEquals(
+            setOf(FeatureFlag.STORAGE_EAGER_OPEN, FeatureFlag.STOCK_DETAIL_STAGED_LOAD),
+            ScenarioStore(storage).load().flags
+        )
     }
 }

@@ -8,6 +8,10 @@ import com.hacybeyker.cartera.core.domain.account.GetAccountsUseCase
 import com.hacybeyker.cartera.core.domain.exchange.ExchangeDirection
 import com.hacybeyker.cartera.core.domain.exchange.ExchangeField
 import com.hacybeyker.cartera.core.domain.exchange.ExchangeFieldError
+import com.hacybeyker.cartera.core.domain.flags.FeatureFlag
+import com.hacybeyker.cartera.core.domain.flags.IsFeatureEnabledUseCase
+import com.hacybeyker.cartera.core.domain.market.FxQuote
+import com.hacybeyker.cartera.core.domain.market.MarketRepository
 import com.hacybeyker.cartera.core.domain.market.MarketStreamStatus
 import com.hacybeyker.cartera.core.domain.market.ObserveFxQuotesUseCase
 import com.hacybeyker.cartera.core.domain.market.ObserveMarketStreamStatusUseCase
@@ -15,11 +19,13 @@ import com.hacybeyker.cartera.core.domain.preferences.ObserveBalancesHiddenUseCa
 import com.hacybeyker.cartera.core.testing.FakeAccountChanges
 import com.hacybeyker.cartera.core.testing.FakeAccountRepository
 import com.hacybeyker.cartera.core.testing.FakeDisplayPreferencesRepository
+import com.hacybeyker.cartera.core.testing.FakeFeatureFlags
 import com.hacybeyker.cartera.core.testing.FakeMarketRepository
 import com.hacybeyker.cartera.core.testing.FakeMarketStream
 import com.hacybeyker.cartera.core.testing.MainDispatcherRule
 import com.hacybeyker.cartera.core.testing.SequentialKeys
 import com.hacybeyker.cartera.core.testing.TestFxQuote
+import com.hacybeyker.cartera.core.testing.currentThreadName
 import com.hacybeyker.cartera.core.ui.preview.previewAccounts
 import com.hacybeyker.cartera.feature.home.domain.usecase.LoadExchangeUseCase
 import com.hacybeyker.cartera.feature.home.domain.usecase.StartExchangeUseCase
@@ -28,13 +34,19 @@ import com.hacybeyker.cartera.feature.home.ui.exchange.ExchangeAccountRole
 import com.hacybeyker.cartera.feature.home.ui.exchange.ExchangeAction
 import com.hacybeyker.cartera.feature.home.ui.exchange.ExchangeViewModel
 import java.math.BigDecimal
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.LockSupport
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -52,16 +64,19 @@ class ExchangeViewModelTest {
     private val stream = FakeMarketStream()
     private val validate = ValidateExchangeUseCase(SequentialKeys())
     private val preferences = FakeDisplayPreferencesRepository()
+    private val flags = FakeFeatureFlags()
 
-    private fun viewModel() = ExchangeViewModel(
+    /** [quotes] responde la cotización de Continuar; la carga del tab siempre va por [market]. */
+    private fun viewModel(quotes: MarketRepository = market) = ExchangeViewModel(
         loadExchange = LoadExchangeUseCase(accounts, market),
         getAccounts = GetAccountsUseCase(accounts),
         getAccountsRevision = GetAccountsRevisionUseCase(changes),
         validateExchange = validate,
-        startExchange = StartExchangeUseCase(market, validate),
+        startExchange = StartExchangeUseCase(quotes, validate),
         observeFxQuotes = ObserveFxQuotesUseCase(stream),
         observeStreamStatus = ObserveMarketStreamStatusUseCase(stream),
-        observeBalancesHidden = ObserveBalancesHiddenUseCase(preferences)
+        observeBalancesHidden = ObserveBalancesHiddenUseCase(preferences),
+        isFeatureEnabled = IsFeatureEnabledUseCase(flags)
     )
 
     /** Envía [action] y deja correr lo que dispara, como la pantalla entre un frame y otro. */
@@ -376,8 +391,8 @@ class ExchangeViewModelTest {
         assertEquals(2, accounts.accountsCalls)
     }
 
-    private fun TestScope.loaded(): ExchangeViewModel {
-        val viewModel = viewModel()
+    private fun TestScope.loaded(quotes: MarketRepository = market): ExchangeViewModel {
+        val viewModel = viewModel(quotes)
         show(viewModel)
         advanceUntilIdle()
         return viewModel
@@ -407,4 +422,145 @@ class ExchangeViewModelTest {
             assertEquals(1, state.contentKey)
             assertEquals(1, accounts.accountsCalls)
         }
+
+    @Test
+    fun `with the flag off continue returns while the quote is still on its way`() = runTest {
+        val viewModel = loaded()
+        fillReference(viewModel)
+        val gate = CompletableDeferred<Unit>().also { market.fxGate = it }
+
+        viewModel.onAction(ExchangeAction.ContinueClicked)
+
+        assertEquals(1, market.fxCalls)
+        runCurrent()
+        assertEquals(2, market.fxCalls)
+        assertTrue(viewModel.uiState.value.isPreparing)
+        assertNull(viewModel.uiState.value.order)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals("key-1", viewModel.uiState.value.order?.idempotencyKey)
+    }
+
+    @Test
+    fun `with the flag on the quote has already answered when continue returns`() = runTest {
+        flags.enabled += FeatureFlag.EXCHANGE_DIRECT_START
+        val viewModel = loaded()
+        fillReference(viewModel)
+        val fresh = TestFxQuote.copy(quoteId = "QTE-000002", ts = TestFxQuote.ts.plusSeconds(5))
+        market.fxQuote = fresh
+
+        viewModel.onAction(ExchangeAction.ContinueClicked)
+
+        assertEquals(2, market.fxCalls)
+        runCurrent()
+        val state = viewModel.uiState.value
+        assertFalse(state.isPreparing)
+        assertEquals(fresh, state.quote)
+        val order = requireNotNull(state.order)
+        assertEquals("QTE-000002", order.quoteId)
+        assertEquals(pen("374.20"), order.credit)
+        assertEquals("key-1", order.idempotencyKey)
+    }
+
+    @Test
+    fun `with the flag on the caller stays parked while the network thread brings the quote`() = runTest {
+        flags.enabled += FeatureFlag.EXCHANGE_DIRECT_START
+        val network = Executors.newSingleThreadExecutor { Thread(it, NETWORK_THREAD) }
+        try {
+            val quotes = NetworkThreadQuotes(market, network.asCoroutineDispatcher(), Thread.currentThread())
+            val viewModel = loaded(quotes)
+            fillReference(viewModel)
+
+            viewModel.onAction(ExchangeAction.ContinueClicked)
+
+            assertEquals(listOf(NETWORK_THREAD), quotes.answerThreads)
+            assertEquals(listOf(true), quotes.callerParked)
+            runCurrent()
+            assertEquals("key-1", viewModel.uiState.value.order?.idempotencyKey)
+        } finally {
+            network.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `both paths ask for one quote per continue and end with the same errors, modals and order`() = runTest {
+        fun TestScope.outcomes(): List<Any?> {
+            val viewModel = loaded()
+            fillReference(viewModel)
+            val before = market.fxCalls
+            val seen = mutableListOf<Any?>()
+            listOf(AppError.Network, AppError.Server, AppError.SessionExpired).forEach { failure ->
+                market.fxQuotes += Outcome.Failure(failure)
+                act(viewModel, ExchangeAction.ContinueClicked)
+                advanceUntilIdle()
+                seen += viewModel.uiState.value.let { Triple(it.dialogError, it.isPreparing, it.order) }
+                act(viewModel, ExchangeAction.ErrorDismissed)
+            }
+            act(viewModel, ExchangeAction.ContinueClicked)
+            advanceUntilIdle()
+            seen += viewModel.uiState.value.order?.copy(idempotencyKey = "")
+            seen += viewModel.uiState.value.fieldErrors
+            seen += market.fxCalls - before
+            return seen
+        }
+
+        val launched = outcomes()
+        flags.enabled += FeatureFlag.EXCHANGE_DIRECT_START
+        val direct = outcomes()
+
+        assertEquals(launched, direct)
+        assertEquals(4, direct.last())
+        assertEquals(Triple(AppError.Network, false, null), direct.first())
+    }
+
+    @Test
+    fun `the starting path is chosen on each continue`() = runTest {
+        val viewModel = loaded()
+        fillReference(viewModel)
+
+        flags.enabled += FeatureFlag.EXCHANGE_DIRECT_START
+        viewModel.onAction(ExchangeAction.ContinueClicked)
+        assertEquals(2, market.fxCalls)
+        runCurrent()
+        act(viewModel, ExchangeAction.OrderOpened)
+
+        flags.enabled.clear()
+        viewModel.onAction(ExchangeAction.ContinueClicked)
+        assertEquals(2, market.fxCalls)
+        advanceUntilIdle()
+        assertEquals(3, market.fxCalls)
+        assertEquals("key-2", viewModel.uiState.value.order?.idempotencyKey)
+    }
+
+    /** Responde la cotización en [network], como la red, y anota si [caller] quedó aparcado esperándola. */
+    private class NetworkThreadQuotes(
+        private val delegate: MarketRepository,
+        private val network: CoroutineDispatcher,
+        private val caller: Thread
+    ) : MarketRepository by delegate {
+        val answerThreads = mutableListOf<String>()
+        val callerParked = mutableListOf<Boolean>()
+
+        override suspend fun fxRates(): Outcome<FxQuote> = withContext(network) {
+            answerThreads += currentThreadName()
+            callerParked += caller.parksWithin(WAIT_LIMIT_SECONDS)
+            delegate.fxRates()
+        }
+
+        // Quien espera con runBlocking queda aparcado; se le da tiempo a llegar a ese estado.
+        private fun Thread.parksWithin(seconds: Long): Boolean {
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds)
+            while (state != Thread.State.WAITING && state != Thread.State.TIMED_WAITING) {
+                if (System.nanoTime() > deadline) return false
+                LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(1))
+            }
+            return true
+        }
+    }
+
+    private companion object {
+        const val NETWORK_THREAD = "test-network"
+        const val WAIT_LIMIT_SECONDS = 5L
+    }
 }

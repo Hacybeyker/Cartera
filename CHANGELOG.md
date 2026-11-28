@@ -108,6 +108,7 @@
 - Base local con Room 3 (`cartera.db`): esquema versionado en `app/schemas/`, migraciones explícitas con su test y fuera de los respaldos del dispositivo. Guarda solo datos públicos de mercado.
 - Más: interruptor **Ocultar saldos**, apagado por defecto. Con él encendido, el saldo de cada cuenta se reemplaza por una máscara en Inicio, en la cabecera de Movimientos de cuenta, en el selector de cuentas (Cambio y órdenes) y en Cuenta y resumen de Servicios clásicos; los montos de los movimientos no cambian. Se guarda en el dispositivo y sigue como se dejó al cerrar la app o la sesión.
 - Preferencias con DataStore Preferences 1.3.0 (`cartera_preferences`), para "Ocultar saldos". Lo que ya se guardaba en SharedPreferences sigue ahí.
+- Interruptores del cliente `storage_eager_open` (camino de apertura del almacenamiento local al abrir la app), `stock_detail_staged_load` (camino de carga del Detalle de acción) y `exchange_direct_start` (camino de inicio del cambio de divisas, al tocar Continuar en Cambio), apagados al inicio y con el mismo nombre en BuildConfig, en el escenario, adb, launchApp y la pantalla Escenario. Los dos caminos de cada uno piden lo mismo y terminan en la misma pantalla. El primero se lee una vez, al abrir la app; los otros dos, en cada uso. Release no los puede encender.
 
 ### Changed
 - La fábrica de `Idempotency-Key` deja de estar copiada en `app` y en `:legacy` y pasa a `cartera-kit`: los dos módulos consumen el artefacto con la versión fijada en `gradle/libs.versions.toml` (`carteraKit`).

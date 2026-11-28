@@ -46,7 +46,10 @@ android {
             "QUOTES_FULL_REFRESH",
             "CHART_LIVE_PATH",
             "BILLERS_FULL_REBIND",
-            "DEBTS_MAIN_DECODE"
+            "DEBTS_MAIN_DECODE",
+            "STORAGE_EAGER_OPEN",
+            "STOCK_DETAIL_STAGED_LOAD",
+            "EXCHANGE_DIRECT_START"
         ).forEach { flag ->
             buildConfigField("boolean", flag, "false")
         }

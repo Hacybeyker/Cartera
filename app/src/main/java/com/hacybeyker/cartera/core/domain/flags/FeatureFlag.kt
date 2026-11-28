@@ -24,5 +24,14 @@ enum class FeatureFlag(val key: String) {
     BILLERS_FULL_REBIND("billers_full_rebind"),
 
     /** Camino de carga de los Recibos pendientes, en `:legacy`. */
-    DEBTS_MAIN_DECODE("debts_main_decode")
+    DEBTS_MAIN_DECODE("debts_main_decode"),
+
+    /** Camino de apertura del almacenamiento local al abrir la app. */
+    STORAGE_EAGER_OPEN("storage_eager_open"),
+
+    /** Camino de carga del Detalle de acción. */
+    STOCK_DETAIL_STAGED_LOAD("stock_detail_staged_load"),
+
+    /** Camino de inicio del cambio de divisas. */
+    EXCHANGE_DIRECT_START("exchange_direct_start")
 }

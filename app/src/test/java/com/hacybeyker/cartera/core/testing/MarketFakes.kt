@@ -115,6 +115,8 @@ class FakePriceHistoryDao : PriceHistoryDao {
 
     override fun observe(symbol: String, range: String): Flow<PriceHistoryEntity?> = rows.map { it[symbol to range] }
 
+    override fun count(): Flow<Int> = rows.map { it.size }
+
     override suspend fun upsert(history: PriceHistoryEntity) {
         rows.update { it + ((history.symbol to history.range) to history) }
     }

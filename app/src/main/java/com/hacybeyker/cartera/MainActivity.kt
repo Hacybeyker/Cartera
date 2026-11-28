@@ -8,6 +8,7 @@ import androidx.activity.viewModels
 import androidx.fragment.app.FragmentActivity
 import com.hacybeyker.cartera.core.data.biometric.device.ActivityBiometricPrompter
 import com.hacybeyker.cartera.core.designsystem.CarteraTheme
+import com.hacybeyker.cartera.core.domain.startup.OpenLocalStorageOnStartUseCase
 import com.hacybeyker.cartera.core.ui.marks.VisibleContentMarker
 import com.hacybeyker.cartera.navigation.AppShellAction
 import com.hacybeyker.cartera.navigation.AppShellViewModel
@@ -33,14 +34,23 @@ class MainActivity : FragmentActivity() {
     @Inject
     lateinit var visibleContentMarkers: Set<@JvmSuppressWildcards VisibleContentMarker>
 
+    @Inject
+    lateinit var openLocalStorageOnStart: OpenLocalStorageOnStartUseCase
+
     private val shell: AppShellViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         biometricPrompter.attach(this)
-        // Una Activity recreada conserva el Intent con el que nació: su enlace ya se entregó la primera vez.
-        if (savedInstanceState == null) deliverLink(intent)
+        // Solo en la primera creación. Una Activity recreada conserva el Intent con el que nació, y su enlace ya se
+        // entregó; el camino de apertura del almacenamiento se elige una vez por arranque, y aquí y no en la
+        // Application porque los argumentos de arranque, que pueden cambiar los interruptores, se aplican al crear la
+        // Activity.
+        if (savedInstanceState == null) {
+            openLocalStorageOnStart()
+            deliverLink(intent)
+        }
         val marker = VisibleContentMarker { mark -> visibleContentMarkers.forEach { it.onContentVisible(mark) } }
         setContent {
             CarteraTheme {

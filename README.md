@@ -681,6 +681,9 @@ devuelve a los valores por defecto. Release no tiene nada de esto.
 | Camino de dibujo del gráfico | `--ez chart_live_path true` | elige el camino de dibujo del gráfico del Detalle de acción; se ve igual | `false` |
 | Camino del buscador de Empresas | `--ez billers_full_rebind true` | elige el camino del buscador de Empresas de `:legacy`; se ve igual | `false` |
 | Camino de carga de Recibos pendientes | `--ez debts_main_decode true` | elige el camino de carga de los Recibos pendientes de `:legacy`; se ve igual | `false` |
+| Camino de apertura del almacenamiento local | `--ez storage_eager_open true` | elige el camino de apertura de la base local y de las preferencias al abrir la app; se ve igual | `false` |
+| Camino de carga del Detalle de acción | `--ez stock_detail_staged_load true` | elige el camino de carga del Detalle de acción; se ve igual | `false` |
+| Camino de inicio del cambio de divisas | `--ez exchange_direct_start true` | elige el camino de inicio del cambio al tocar Continuar en Cambio; termina en la misma pantalla | `false` |
 | Valores por defecto | `--ez defaults true` | restablece el escenario antes de aplicar el resto | — |
 
 Ids de endpoint: `app_config`, `login`, `me`, `accounts`, `account`, `movements`, `movement`,
@@ -697,12 +700,15 @@ handshake del canal en vivo), `portfolio`, `orders`, `fx_rates`, `fx_exchanges`,
   `SET_SCENARIO --ei pin_pad_seed 7` por adb o con `pin_pad_seed: 7` en los argumentos de `launchApp`, antes de
   entrar a la pantalla.
 
-- Página completa de movimientos y las seis filas que la siguen son interruptores del cliente: no
+- Página completa de movimientos y las nueve filas que la siguen son interruptores del cliente: no
   viajan al backend y tienen el mismo nombre en BuildConfig (`MOVEMENTS_FULL_PAGE`, `ACCOUNTS_EAGER_REFRESH`,
   `BREAKDOWN_RICH_TRANSITION`, `QUOTES_FULL_REFRESH`, `CHART_LIVE_PATH`, `BILLERS_FULL_REBIND`,
-  `DEBTS_MAIN_DECODE`), donde valen `false`. Rigen desde la próxima vez que se usan, sin reiniciar la app:
-  Mercado lo lee cada vez que se vuelve a ver el tab, el Detalle de acción, al abrirlo, y `:legacy` los
-  consulta (`LegacyFeatureFlags`) en cada tecla o carga. Release no los puede encender.
+  `DEBTS_MAIN_DECODE`, `STORAGE_EAGER_OPEN`, `STOCK_DETAIL_STAGED_LOAD`, `EXCHANGE_DIRECT_START`), donde valen
+  `false`. Rigen desde la próxima vez que se usan, sin reiniciar la app: Mercado lo lee cada vez que se vuelve a ver
+  el tab; el Detalle de acción, el del gráfico al abrirlo y el de su carga en cada carga; Cambio, el de inicio en
+  cada Continuar; y `:legacy` los consulta (`LegacyFeatureFlags`) en cada tecla o carga. La
+  excepción es `storage_eager_open`, que se lee una sola vez, al abrir la app: rige desde el próximo arranque en
+  frío. Release no los puede encender.
 - Lo que no se envía no cambia. Un valor por endpoint sin `default=` usa el valor de fábrica como global.
 - Un valor inválido no se aplica: el escenario efectivo y lo rechazado se imprimen en logcat con la
   etiqueta `CarteraDemo`.
@@ -727,6 +733,11 @@ adb shell am broadcast --include-stopped-packages -p com.hacybeyker.cartera \
 # Teclado de la clave en un orden determinista (semilla 7); 0 lo deja fijo
 adb shell am broadcast --include-stopped-packages -p com.hacybeyker.cartera \
   -a com.hacybeyker.cartera.demo.SET_SCENARIO --ei pin_pad_seed 7
+
+# Camino de apertura del almacenamiento local: se lee al abrir la app, así que se cambia con la app cerrada
+adb shell am force-stop com.hacybeyker.cartera
+adb shell am broadcast --include-stopped-packages -p com.hacybeyker.cartera \
+  -a com.hacybeyker.cartera.demo.SET_SCENARIO --ez storage_eager_open true
 
 # Volver a los fixtures (saldos, movimientos, tenencias, precios, cotizaciones, huella e idempotencia;
 # los dispositivos registrados para la huella son lo único que sobrevive a cerrar la app)
@@ -763,6 +774,8 @@ Los interruptores van igual, como texto o booleano:
 ```
 
 Si un flow no usa argumentos, el orden es `pm clear` → broadcast → `launchApp` sin `clearState`.
+`storage_eager_open` como argumento de `launchApp` rige en ese mismo arranque: la app lo lee después de
+guardar los argumentos.
 
 **Desde la app.** En Más, 7 toques en Versión abren la pantalla Escenario, con los mismos campos que
 adb (en el mismo formato), más Guardar, Valores por defecto y Restablecer datos. Release no la

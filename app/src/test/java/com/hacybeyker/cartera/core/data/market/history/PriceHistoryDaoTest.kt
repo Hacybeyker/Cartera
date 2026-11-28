@@ -68,6 +68,15 @@ class PriceHistoryDaoTest {
     }
 
     @Test
+    fun `counts one per symbol and range saved`() = runTest(dispatcher) {
+        assertEquals(0, dao.count().first())
+
+        listOf(week, week.copy(range = "1M"), week.copy(savedAt = 2_000)).forEach { dao.upsert(it) }
+
+        assertEquals(2, dao.count().first())
+    }
+
+    @Test
     fun `the reading emits again when its row is saved`() = runTest(dispatcher) {
         dao.observe("QORI", "1W").test {
             assertNull(awaitItem())

@@ -7,6 +7,8 @@ import com.hacybeyker.cartera.core.domain.Outcome
 import com.hacybeyker.cartera.core.domain.account.GetAccountsRevisionUseCase
 import com.hacybeyker.cartera.core.domain.account.GetAccountsUseCase
 import com.hacybeyker.cartera.core.domain.exchange.ExchangeField
+import com.hacybeyker.cartera.core.domain.flags.FeatureFlag
+import com.hacybeyker.cartera.core.domain.flags.IsFeatureEnabledUseCase
 import com.hacybeyker.cartera.core.domain.market.MarketStreamStatus
 import com.hacybeyker.cartera.core.domain.market.ObserveFxQuotesUseCase
 import com.hacybeyker.cartera.core.domain.market.ObserveMarketStreamStatusUseCase
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 /** Cambio: se crea, y carga, la primera vez que se abre el tab; vive en la entrada de Home, como Mercado. */
 @HiltViewModel
@@ -36,7 +39,8 @@ class ExchangeViewModel @Inject constructor(
     private val startExchange: StartExchangeUseCase,
     private val observeFxQuotes: ObserveFxQuotesUseCase,
     private val observeStreamStatus: ObserveMarketStreamStatusUseCase,
-    private val observeBalancesHidden: ObserveBalancesHiddenUseCase
+    private val observeBalancesHidden: ObserveBalancesHiddenUseCase,
+    private val isFeatureEnabled: IsFeatureEnabledUseCase
 ) : ViewModel() {
 
     private val state = MutableStateFlow(ExchangeUiState())
@@ -96,18 +100,25 @@ class ExchangeViewModel @Inject constructor(
         if (errors.isEmpty()) prepare(current)
     }
 
+    // El camino de inicio se decide en cada Continuar: este ViewModel vive en la entrada de Home, así un cambio del
+    // interruptor rige sin volver a iniciar sesión.
     private fun prepare(current: ExchangeUiState) {
-        viewModelScope.launch {
-            val outcome = startExchange(current.draft, current.accounts)
-            state.update { form ->
-                when (outcome) {
-                    is Outcome.Success -> form.withPrepared(outcome.value)
-                    // El modal global de sesión expirada ya se ocupa; otro modal encima solo estorbaría.
-                    is Outcome.Failure -> form.copy(
-                        isPreparing = false,
-                        dialogError = outcome.error.takeIf { it != AppError.SessionExpired }
-                    )
-                }
+        if (isFeatureEnabled(FeatureFlag.EXCHANGE_DIRECT_START)) {
+            onPrepared(runBlocking { startExchange(current.draft, current.accounts) })
+        } else {
+            viewModelScope.launch { onPrepared(startExchange(current.draft, current.accounts)) }
+        }
+    }
+
+    private fun onPrepared(outcome: Outcome<PreparedExchange>) {
+        state.update { form ->
+            when (outcome) {
+                is Outcome.Success -> form.withPrepared(outcome.value)
+                // El modal global de sesión expirada ya se ocupa; otro modal encima solo estorbaría.
+                is Outcome.Failure -> form.copy(
+                    isPreparing = false,
+                    dialogError = outcome.error.takeIf { it != AppError.SessionExpired }
+                )
             }
         }
     }
