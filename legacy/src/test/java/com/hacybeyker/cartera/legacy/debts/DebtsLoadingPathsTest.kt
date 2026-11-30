@@ -3,6 +3,7 @@ package com.hacybeyker.cartera.legacy.debts
 import com.hacybeyker.cartera.legacy.core.data.LegacyApiCaller
 import com.hacybeyker.cartera.legacy.core.data.LegacyJson
 import com.hacybeyker.cartera.legacy.core.di.LegacyNetworkModule
+import com.hacybeyker.cartera.legacy.core.domain.SessionNotices
 import com.hacybeyker.cartera.legacy.core.mvp.LoadPhase
 import com.hacybeyker.cartera.legacy.debts.data.JsonDebtsBodyDecoder
 import com.hacybeyker.cartera.legacy.debts.data.RemoteDebtRepository
@@ -107,7 +108,7 @@ class DebtsLoadingPathsTest {
         )
         val repository = RemoteDebtRepository(
             LegacyNetworkModule.provideDebtsApi(retrofit),
-            LegacyApiCaller(LegacyJson.instance, RecordingSessionExpiry()),
+            LegacyApiCaller(LegacyJson.instance, RecordingSessionExpiry(), SessionNotices()),
             flags,
             schedulers,
             decoder

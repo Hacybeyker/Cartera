@@ -29,6 +29,9 @@ class FeatureFlagsTest {
         assertFalse(BuildConfig.STORAGE_EAGER_OPEN)
         assertFalse(BuildConfig.STOCK_DETAIL_STAGED_LOAD)
         assertFalse(BuildConfig.EXCHANGE_DIRECT_START)
+        assertFalse(BuildConfig.SESSION_WATCH_ONE_SHOT)
+        assertFalse(BuildConfig.PORTFOLIO_REUSE_WINDOW)
+        assertFalse(BuildConfig.ACCOUNT_RESUME_LOAD)
     }
 
     @Test
@@ -55,7 +58,10 @@ class FeatureFlagsTest {
                 "debts_main_decode",
                 "storage_eager_open",
                 "stock_detail_staged_load",
-                "exchange_direct_start"
+                "exchange_direct_start",
+                "session_watch_one_shot",
+                "portfolio_reuse_window",
+                "account_resume_load"
             ),
             FeatureFlag.entries.map { it.key }
         )

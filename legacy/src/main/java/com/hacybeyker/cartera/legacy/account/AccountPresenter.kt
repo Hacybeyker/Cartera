@@ -10,11 +10,17 @@ import com.hacybeyker.cartera.legacy.core.mvp.BasePresenter
 import com.hacybeyker.cartera.legacy.core.mvp.LoadPhase
 import com.hacybeyker.cartera.legacy.debts.domain.label
 import com.hacybeyker.cartera.legacy.flow.domain.PaymentFlow
+import com.hacybeyker.cartera.legacy.integration.LegacyFeatureFlags
 import javax.inject.Inject
 
+/**
+ * Cuenta y resumen. Elige el camino de carga con [LegacyFeatureFlags.accountResumeLoad]: las cuentas se piden al
+ * entrar a la pantalla, o además cada vez que la pantalla queda a la vista.
+ */
 class AccountPresenter @Inject constructor(
     private val loadAccounts: LoadPayableAccountsUseCase,
     private val flow: PaymentFlow,
+    private val flags: LegacyFeatureFlags,
     private val schedulers: SchedulerProvider
 ) : BasePresenter<AccountView, AccountViewState>(
     AccountViewState(
@@ -28,6 +34,11 @@ class AccountPresenter @Inject constructor(
     private var accounts: List<Account> = emptyList()
 
     override fun onStart() = load()
+
+    /** La pantalla quedó a la vista: al entrar, al volver a ella y cuando la app regresa a primer plano. */
+    fun onResumed() {
+        if (flags.accountResumeLoad()) requestAccounts()
+    }
 
     fun onAccountSelected(id: String) {
         if (id == state.selectedId) return
@@ -55,6 +66,10 @@ class AccountPresenter @Inject constructor(
 
     private fun load() {
         update { it.copy(phase = LoadPhase.LOADING, error = null) }
+        requestAccounts()
+    }
+
+    private fun requestAccounts() {
         disposables.add(
             loadAccounts()
                 .subscribeOn(schedulers.io())
@@ -71,11 +86,14 @@ class AccountPresenter @Inject constructor(
         }
     }
 
+    // Una carga que llega con una cuenta ya elegida la conserva si sigue en la lista, con su aviso de saldo al día.
     private fun onLoaded(loaded: List<Account>) {
         accounts = loaded
+        val selected = loaded.firstOrNull { it.id == state.selectedId }
         update {
             it.copy(
                 phase = if (loaded.isEmpty()) LoadPhase.EMPTY else LoadPhase.CONTENT,
+                error = null,
                 options = loaded.map { account ->
                     AccountOption(
                         id = account.id,
@@ -84,8 +102,8 @@ class AccountPresenter @Inject constructor(
                         balanceLabel = account.availableBalance.format().takeIf { flow.balancesVisible }
                     )
                 },
-                selectedId = null,
-                insufficientFunds = false
+                selectedId = selected?.id,
+                insufficientFunds = selected != null && selected.availableBalance.amount < flow.total.amount
             )
         }
     }

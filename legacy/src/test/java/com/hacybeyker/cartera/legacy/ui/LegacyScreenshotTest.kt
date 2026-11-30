@@ -156,6 +156,22 @@ class LegacyScreenshotTest(private val dark: Boolean) {
         }
     ) { AccountFragment() }
 
+    // El mismo golden que accountWithSelection: con account_resume_load, la pantalla se ve igual.
+    @Test
+    fun accountWithSelectionResumeLoad() = captureLightAndDark(
+        "legacy_cuenta_seleccion",
+        {
+            flowAtAccount().apply {
+                flags.accountResumeLoad = true
+                onAccountPresenter = { presenter ->
+                    presenter.attach(RecordingAccountView())
+                    presenter.onAccountSelected(Samples.gastos.id)
+                    presenter.detach()
+                }
+            }
+        }
+    ) { AccountFragment() }
+
     @Test
     fun accountWithInsufficientBalance() = captureLightAndDark(
         "legacy_cuenta_saldo_insuficiente",

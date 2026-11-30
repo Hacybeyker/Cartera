@@ -89,6 +89,46 @@ class ScenarioEntryPointsTest {
         assertEquals(false, source.valueOf(FeatureFlag.STOCK_DETAIL_STAGED_LOAD))
         assertEquals(true, source.valueOf(FeatureFlag.EXCHANGE_DIRECT_START))
     }
+
+    @Test
+    fun `an adb broadcast turns the session watch, portfolio and account flags on and off one by one`() {
+        val receiver = ScenarioReceiver()
+        val action = "${context.packageName}.demo.SET_SCENARIO"
+
+        receiver.onReceive(
+            context,
+            Intent(action).putExtra("session_watch_one_shot", true).putExtra("account_resume_load", true)
+        )
+
+        assertEquals(true, source.valueOf(FeatureFlag.SESSION_WATCH_ONE_SHOT))
+        assertEquals(true, source.valueOf(FeatureFlag.ACCOUNT_RESUME_LOAD))
+        assertEquals(false, source.valueOf(FeatureFlag.PORTFOLIO_REUSE_WINDOW))
+
+        receiver.onReceive(
+            context,
+            Intent(action).putExtra("session_watch_one_shot", false).putExtra("portfolio_reuse_window", true)
+        )
+
+        assertEquals(false, source.valueOf(FeatureFlag.SESSION_WATCH_ONE_SHOT))
+        assertEquals(true, source.valueOf(FeatureFlag.PORTFOLIO_REUSE_WINDOW))
+        assertEquals(true, source.valueOf(FeatureFlag.ACCOUNT_RESUME_LOAD))
+    }
+
+    @Test
+    fun `launch arguments turn the session watch, portfolio and account flags on as text`() {
+        val intent = Intent()
+            .putExtra("session_watch_one_shot", "true")
+            .putExtra("portfolio_reuse_window", "true")
+            .putExtra("account_resume_load", "true")
+        val activity = Robolectric.buildActivity(Activity::class.java, intent).get()
+
+        LaunchArgumentsCallbacks(context.scenarioStore()).onActivityCreated(activity, null)
+
+        assertEquals(true, source.valueOf(FeatureFlag.SESSION_WATCH_ONE_SHOT))
+        assertEquals(true, source.valueOf(FeatureFlag.PORTFOLIO_REUSE_WINDOW))
+        assertEquals(true, source.valueOf(FeatureFlag.ACCOUNT_RESUME_LOAD))
+        assertEquals(false, source.valueOf(FeatureFlag.EXCHANGE_DIRECT_START))
+    }
 }
 
 /** Lee el interruptor donde lo lee la app: en `onCreate`, después de `super.onCreate`. */

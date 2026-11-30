@@ -24,7 +24,8 @@ class ScenarioTest {
                 "accounts_eager_refresh=false " +
                 "breakdown_rich_transition=false quotes_full_refresh=false chart_live_path=false " +
                 "billers_full_rebind=false debts_main_decode=false " +
-                "storage_eager_open=false stock_detail_staged_load=false exchange_direct_start=false",
+                "storage_eager_open=false stock_detail_staged_load=false exchange_direct_start=false " +
+                "session_watch_one_shot=false portfolio_reuse_window=false account_resume_load=false",
             Scenario().describe()
         )
     }
@@ -332,6 +333,41 @@ class ScenarioTest {
     }
 
     @Test
+    fun `session watch, portfolio and account flags are parsed from adb booleans and launch arguments text`() {
+        val adb = ScenarioParser.apply(
+            Scenario(),
+            mapOf("session_watch_one_shot" to true, "portfolio_reuse_window" to true, "account_resume_load" to true)
+        )
+        val launchArguments = ScenarioParser.apply(
+            Scenario(),
+            mapOf(
+                "session_watch_one_shot" to "true",
+                "portfolio_reuse_window" to "TRUE",
+                "account_resume_load" to "5"
+            )
+        )
+
+        assertEquals(
+            setOf(
+                FeatureFlag.SESSION_WATCH_ONE_SHOT,
+                FeatureFlag.PORTFOLIO_REUSE_WINDOW,
+                FeatureFlag.ACCOUNT_RESUME_LOAD
+            ),
+            adb.scenario.flags
+        )
+        assertTrue(adb.rejected.isEmpty())
+        assertTrue(adb.ignoredKeys.isEmpty())
+        assertEquals(
+            setOf(FeatureFlag.SESSION_WATCH_ONE_SHOT, FeatureFlag.PORTFOLIO_REUSE_WINDOW),
+            launchArguments.scenario.flags
+        )
+        assertEquals(listOf("account_resume_load=5"), launchArguments.rejected)
+        assertTrue(
+            adb.describe().contains("session_watch_one_shot=true portfolio_reuse_window=true account_resume_load=true")
+        )
+    }
+
+    @Test
     fun `flags not sent keep their value and defaults turn them off`() {
         val current = Scenario(flags = setOf(FeatureFlag.BREAKDOWN_RICH_TRANSITION))
 
@@ -425,6 +461,35 @@ class ScenarioTest {
 
         assertEquals(
             setOf(FeatureFlag.STORAGE_EAGER_OPEN, FeatureFlag.STOCK_DETAIL_STAGED_LOAD),
+            ScenarioStore(storage).load().flags
+        )
+    }
+
+    @Test
+    fun `stored session watch, portfolio and account flags survive, each on its own, and feed the client at once`() {
+        val storage = FakeScenarioStorage()
+        val store = ScenarioStore(storage)
+        val source = ScenarioFeatureFlagSource(store)
+        val added = listOf(
+            FeatureFlag.SESSION_WATCH_ONE_SHOT,
+            FeatureFlag.PORTFOLIO_REUSE_WINDOW,
+            FeatureFlag.ACCOUNT_RESUME_LOAD
+        )
+        added.forEach { assertEquals(false, source.valueOf(it)) }
+
+        added.forEach { flag ->
+            store.update(mapOf("defaults" to true, flag.key to true))
+
+            assertEquals("true", storage.values[flag.key])
+            assertEquals(setOf(flag), ScenarioStore(storage).load().flags)
+            FeatureFlag.entries.forEach { assertEquals(it == flag, source.valueOf(it)) }
+        }
+
+        store.update(mapOf("session_watch_one_shot" to true, "portfolio_reuse_window" to "true"))
+        store.update(mapOf("account_resume_load" to false))
+
+        assertEquals(
+            setOf(FeatureFlag.SESSION_WATCH_ONE_SHOT, FeatureFlag.PORTFOLIO_REUSE_WINDOW),
             ScenarioStore(storage).load().flags
         )
     }

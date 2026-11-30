@@ -4,6 +4,7 @@ import com.hacybeyker.cartera.legacy.account.data.AccountsApi
 import com.hacybeyker.cartera.legacy.billers.data.BillersApi
 import com.hacybeyker.cartera.legacy.core.data.LegacyApiCaller
 import com.hacybeyker.cartera.legacy.core.data.LegacyJson
+import com.hacybeyker.cartera.legacy.core.domain.SessionNotices
 import com.hacybeyker.cartera.legacy.debts.data.DebtsApi
 import com.hacybeyker.cartera.legacy.debts.data.DebtsBodyDecoder
 import com.hacybeyker.cartera.legacy.debts.data.JsonDebtsBodyDecoder
@@ -38,8 +39,8 @@ object LegacyNetworkModule {
 
     @Provides
     @Singleton
-    fun provideApiCaller(sessionExpiry: LegacySessionExpiry): LegacyApiCaller =
-        LegacyApiCaller(LegacyJson.instance, sessionExpiry)
+    fun provideApiCaller(sessionExpiry: LegacySessionExpiry, notices: SessionNotices): LegacyApiCaller =
+        LegacyApiCaller(LegacyJson.instance, sessionExpiry, notices)
 
     @Provides
     @Singleton

@@ -37,6 +37,11 @@ internal class AccountFragment :
         presenter.attach(this)
     }
 
+    override fun onResume() {
+        super.onResume()
+        presenter.onResumed()
+    }
+
     override fun onDestroyView() {
         presenter.detach()
         errorDialog?.dismiss()

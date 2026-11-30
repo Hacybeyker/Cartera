@@ -217,6 +217,9 @@ class ScenarioViewModelTest {
         viewModel.onAction(ScenarioAction.FlagChanged(FeatureFlag.STORAGE_EAGER_OPEN, true))
         viewModel.onAction(ScenarioAction.FlagChanged(FeatureFlag.STOCK_DETAIL_STAGED_LOAD, true))
         viewModel.onAction(ScenarioAction.FlagChanged(FeatureFlag.EXCHANGE_DIRECT_START, true))
+        viewModel.onAction(ScenarioAction.FlagChanged(FeatureFlag.SESSION_WATCH_ONE_SHOT, true))
+        viewModel.onAction(ScenarioAction.FlagChanged(FeatureFlag.PORTFOLIO_REUSE_WINDOW, true))
+        viewModel.onAction(ScenarioAction.FlagChanged(FeatureFlag.ACCOUNT_RESUME_LOAD, true))
         viewModel.onAction(ScenarioAction.SaveClicked)
         advanceUntilIdle()
 
@@ -228,7 +231,10 @@ class ScenarioViewModelTest {
             FeatureFlag.DEBTS_MAIN_DECODE,
             FeatureFlag.STORAGE_EAGER_OPEN,
             FeatureFlag.STOCK_DETAIL_STAGED_LOAD,
-            FeatureFlag.EXCHANGE_DIRECT_START
+            FeatureFlag.EXCHANGE_DIRECT_START,
+            FeatureFlag.SESSION_WATCH_ONE_SHOT,
+            FeatureFlag.PORTFOLIO_REUSE_WINDOW,
+            FeatureFlag.ACCOUNT_RESUME_LOAD
         )
         assertEquals(saved, store.load().flags)
         assertEquals(saved, viewModel.uiState.value.flags)

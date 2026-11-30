@@ -153,7 +153,7 @@ class LoadStockDetailUseCaseTest {
                 return answer()
             }
         }
-        val timedPortfolio = object : PortfolioRepository {
+        val timedPortfolio = object : PortfolioRepository by portfolio {
             override suspend fun portfolio(): Outcome<Portfolio> {
                 delay(latency)
                 return portfolio.portfolio()

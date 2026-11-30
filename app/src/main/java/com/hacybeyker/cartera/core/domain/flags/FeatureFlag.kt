@@ -33,5 +33,14 @@ enum class FeatureFlag(val key: String) {
     STOCK_DETAIL_STAGED_LOAD("stock_detail_staged_load"),
 
     /** Camino de inicio del cambio de divisas. */
-    EXCHANGE_DIRECT_START("exchange_direct_start")
+    EXCHANGE_DIRECT_START("exchange_direct_start"),
+
+    /** Camino de escucha del aviso de sesión expirada, en `:legacy`. */
+    SESSION_WATCH_ONE_SHOT("session_watch_one_shot"),
+
+    /** Camino de carga de Mi portafolio. */
+    PORTFOLIO_REUSE_WINDOW("portfolio_reuse_window"),
+
+    /** Camino de carga de Cuenta y resumen, en `:legacy`. */
+    ACCOUNT_RESUME_LOAD("account_resume_load")
 }

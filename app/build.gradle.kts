@@ -49,7 +49,10 @@ android {
             "DEBTS_MAIN_DECODE",
             "STORAGE_EAGER_OPEN",
             "STOCK_DETAIL_STAGED_LOAD",
-            "EXCHANGE_DIRECT_START"
+            "EXCHANGE_DIRECT_START",
+            "SESSION_WATCH_ONE_SHOT",
+            "PORTFOLIO_REUSE_WINDOW",
+            "ACCOUNT_RESUME_LOAD"
         ).forEach { flag ->
             buildConfigField("boolean", flag, "false")
         }

@@ -49,11 +49,19 @@ class RecordingMarker : LegacyContentMarker {
     }
 }
 
-class FakeLegacyFeatureFlags(var billersFullRebind: Boolean = false, var debtsMainDecode: Boolean = false) :
-    LegacyFeatureFlags {
+class FakeLegacyFeatureFlags(
+    var billersFullRebind: Boolean = false,
+    var debtsMainDecode: Boolean = false,
+    var sessionWatchOneShot: Boolean = false,
+    var accountResumeLoad: Boolean = false
+) : LegacyFeatureFlags {
     override fun billersFullRebind(): Boolean = billersFullRebind
 
     override fun debtsMainDecode(): Boolean = debtsMainDecode
+
+    override fun sessionWatchOneShot(): Boolean = sessionWatchOneShot
+
+    override fun accountResumeLoad(): Boolean = accountResumeLoad
 }
 
 class RecordingSessionExpiry : LegacySessionExpiry {

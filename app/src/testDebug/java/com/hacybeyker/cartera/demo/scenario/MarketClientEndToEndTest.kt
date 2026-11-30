@@ -80,7 +80,7 @@ class MarketClientEndToEndTest {
         scenario.update(mapOf("tick_ms" to "0"))
         login()
         val market = RemoteMarketRepository(marketApi, caller)
-        val portfolio = RemotePortfolioRepository(marketApi, caller, InMemoryPortfolioChanges(), tokens)
+        val portfolio = RemotePortfolioRepository(marketApi, caller, InMemoryPortfolioChanges(), tokens, MutableClock())
 
         val stocks = success(market.stocks())
         val history = success(market.history("QORI", HistoryRange.DAY))

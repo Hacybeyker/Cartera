@@ -25,6 +25,7 @@ import com.hacybeyker.cartera.core.ui.preview.previewPortfolio
 import com.hacybeyker.cartera.core.ui.preview.previewQuotes
 import java.math.BigDecimal
 import java.time.Clock
+import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -140,8 +141,16 @@ class FakePortfolioRepository(var portfolio: Portfolio = TestPortfolio, var erro
     PortfolioRepository {
     var calls = 0
 
-    override suspend fun portfolio(): Outcome<Portfolio> {
+    /** La ventana de cada pedido, en orden; `null` si se pidió sin ventana. */
+    val windows = mutableListOf<Duration?>()
+
+    override suspend fun portfolio(): Outcome<Portfolio> = answer(window = null)
+
+    override suspend fun recentPortfolio(window: Duration): Outcome<Portfolio> = answer(window)
+
+    private fun answer(window: Duration?): Outcome<Portfolio> {
         calls++
+        windows += window
         return error?.let { Outcome.Failure(it) } ?: Outcome.Success(portfolio)
     }
 }

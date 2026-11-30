@@ -6,6 +6,7 @@ import com.hacybeyker.cartera.legacy.core.di.LegacyNetworkModule
 import com.hacybeyker.cartera.legacy.core.domain.LegacyError
 import com.hacybeyker.cartera.legacy.core.domain.LegacyException
 import com.hacybeyker.cartera.legacy.core.domain.ProblemCode
+import com.hacybeyker.cartera.legacy.core.domain.SessionNotices
 import com.hacybeyker.cartera.legacy.debts.data.JsonDebtsBodyDecoder
 import com.hacybeyker.cartera.legacy.debts.data.RemoteDebtRepository
 import com.hacybeyker.cartera.legacy.debts.data.dto.CustomerDebtsDto
@@ -42,7 +43,7 @@ class RemoteDebtRepositoryTest {
         )
         repository = RemoteDebtRepository(
             LegacyNetworkModule.provideDebtsApi(retrofit),
-            LegacyApiCaller(LegacyJson.instance, expiry),
+            LegacyApiCaller(LegacyJson.instance, expiry, SessionNotices()),
             flags,
             ImmediateSchedulerProvider(),
             JsonDebtsBodyDecoder(LegacyJson.instance)

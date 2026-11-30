@@ -9,6 +9,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.commit
 import com.hacybeyker.cartera.legacy.R
+import com.hacybeyker.cartera.legacy.core.domain.SessionWatch
 import com.hacybeyker.cartera.legacy.databinding.LegacyActivityBinding
 import com.hacybeyker.cartera.legacy.flow.domain.PaymentFlow
 import com.hacybeyker.cartera.legacy.integration.LegacyContract
@@ -26,6 +27,9 @@ internal class LegacyActivity :
 
     @Inject
     lateinit var presenterSource: LegacyPresenters
+
+    @Inject
+    lateinit var sessionWatch: SessionWatch
 
     private lateinit var binding: LegacyActivityBinding
     private val deferred = ArrayDeque<() -> Unit>()
@@ -53,10 +57,17 @@ internal class LegacyActivity :
             WindowInsetsCompat.CONSUMED
         }
         binding.legacyActividadBarra.setNavigationOnClickListener { goBack() }
+        // Un 401 de cualquier petición del módulo lo cierra, también el de una pantalla que ya no está a la vista.
+        sessionWatch.start { runOnUiThread(::close) }
         if (savedInstanceState == null) {
             flow.start(balancesVisible = LegacyContract.inputOf(intent).balancesVisible)
             supportFragmentManager.commit { replace(R.id.legacy_actividad_contenedor, BillersFragment()) }
         }
+    }
+
+    override fun onDestroy() {
+        sessionWatch.stop()
+        super.onDestroy()
     }
 
     override fun onResumeFragments() {

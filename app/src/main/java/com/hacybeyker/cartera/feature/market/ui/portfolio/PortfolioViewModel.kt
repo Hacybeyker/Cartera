@@ -8,8 +8,8 @@ import com.hacybeyker.cartera.core.domain.market.ObserveMarketStreamStatusUseCas
 import com.hacybeyker.cartera.core.domain.market.ObserveQuotesUseCase
 import com.hacybeyker.cartera.core.domain.market.Quote
 import com.hacybeyker.cartera.core.domain.portfolio.GetPortfolioRevisionUseCase
-import com.hacybeyker.cartera.core.domain.portfolio.GetPortfolioUseCase
 import com.hacybeyker.cartera.core.domain.portfolio.Portfolio
+import com.hacybeyker.cartera.feature.market.domain.usecase.LoadPortfolioUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 /** Mi portafolio: las tenencias se revalorizan con cada precio del canal en vivo, fila por fila. */
 @HiltViewModel
 class PortfolioViewModel @Inject constructor(
-    private val getPortfolio: GetPortfolioUseCase,
+    private val loadPortfolio: LoadPortfolioUseCase,
     private val getPortfolioRevision: GetPortfolioRevisionUseCase,
     private val observeQuotes: ObserveQuotesUseCase,
     private val observeStreamStatus: ObserveMarketStreamStatusUseCase
@@ -83,7 +83,7 @@ class PortfolioViewModel @Inject constructor(
         shownRevision = getPortfolioRevision()
         if (showLoading) state.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
-            when (val outcome = getPortfolio()) {
+            when (val outcome = loadPortfolio()) {
                 is Outcome.Success -> {
                     val revalued = outcome.value.withQuotes(lastQuotes.values)
                     portfolio = revalued

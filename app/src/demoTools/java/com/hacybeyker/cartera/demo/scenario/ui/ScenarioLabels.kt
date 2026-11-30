@@ -18,6 +18,9 @@ internal fun FeatureFlag.labelRes(): Int = when (this) {
     FeatureFlag.STORAGE_EAGER_OPEN -> R.string.scenario_storage_eager_open
     FeatureFlag.STOCK_DETAIL_STAGED_LOAD -> R.string.scenario_stock_detail_staged_load
     FeatureFlag.EXCHANGE_DIRECT_START -> R.string.scenario_exchange_direct_start
+    FeatureFlag.SESSION_WATCH_ONE_SHOT -> R.string.scenario_session_watch_one_shot
+    FeatureFlag.PORTFOLIO_REUSE_WINDOW -> R.string.scenario_portfolio_reuse_window
+    FeatureFlag.ACCOUNT_RESUME_LOAD -> R.string.scenario_account_resume_load
 }
 
 @Composable

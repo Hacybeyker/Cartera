@@ -684,6 +684,9 @@ devuelve a los valores por defecto. Release no tiene nada de esto.
 | Camino de apertura del almacenamiento local | `--ez storage_eager_open true` | elige el camino de apertura de la base local y de las preferencias al abrir la app; se ve igual | `false` |
 | Camino de carga del Detalle de acción | `--ez stock_detail_staged_load true` | elige el camino de carga del Detalle de acción; se ve igual | `false` |
 | Camino de inicio del cambio de divisas | `--ez exchange_direct_start true` | elige el camino de inicio del cambio al tocar Continuar en Cambio; termina en la misma pantalla | `false` |
+| Camino de escucha de la sesión en Servicios clásicos | `--ez session_watch_one_shot true` | elige cómo Servicios clásicos (`:legacy`) escucha el aviso de sesión expirada; se ve igual | `false` |
+| Camino de carga de Mi portafolio | `--ez portfolio_reuse_window true` | elige el camino de carga de Mi portafolio; termina en la misma pantalla | `false` |
+| Camino de carga de Cuenta y resumen | `--ez account_resume_load true` | elige el camino de carga de Cuenta y resumen de `:legacy`; se ve igual | `false` |
 | Valores por defecto | `--ez defaults true` | restablece el escenario antes de aplicar el resto | — |
 
 Ids de endpoint: `app_config`, `login`, `me`, `accounts`, `account`, `movements`, `movement`,
@@ -700,15 +703,17 @@ handshake del canal en vivo), `portfolio`, `orders`, `fx_rates`, `fx_exchanges`,
   `SET_SCENARIO --ei pin_pad_seed 7` por adb o con `pin_pad_seed: 7` en los argumentos de `launchApp`, antes de
   entrar a la pantalla.
 
-- Página completa de movimientos y las nueve filas que la siguen son interruptores del cliente: no
+- Página completa de movimientos y las doce filas que la siguen son interruptores del cliente: no
   viajan al backend y tienen el mismo nombre en BuildConfig (`MOVEMENTS_FULL_PAGE`, `ACCOUNTS_EAGER_REFRESH`,
   `BREAKDOWN_RICH_TRANSITION`, `QUOTES_FULL_REFRESH`, `CHART_LIVE_PATH`, `BILLERS_FULL_REBIND`,
-  `DEBTS_MAIN_DECODE`, `STORAGE_EAGER_OPEN`, `STOCK_DETAIL_STAGED_LOAD`, `EXCHANGE_DIRECT_START`), donde valen
+  `DEBTS_MAIN_DECODE`, `STORAGE_EAGER_OPEN`, `STOCK_DETAIL_STAGED_LOAD`, `EXCHANGE_DIRECT_START`,
+  `SESSION_WATCH_ONE_SHOT`, `PORTFOLIO_REUSE_WINDOW`, `ACCOUNT_RESUME_LOAD`), donde valen
   `false`. Rigen desde la próxima vez que se usan, sin reiniciar la app: Mercado lo lee cada vez que se vuelve a ver
   el tab; el Detalle de acción, el del gráfico al abrirlo y el de su carga en cada carga; Cambio, el de inicio en
-  cada Continuar; y `:legacy` los consulta (`LegacyFeatureFlags`) en cada tecla o carga. La
-  excepción es `storage_eager_open`, que se lee una sola vez, al abrir la app: rige desde el próximo arranque en
-  frío. Release no los puede encender.
+  cada Continuar; Mi portafolio, el suyo en cada carga; y `:legacy` los consulta (`LegacyFeatureFlags`) en cada
+  tecla o carga, el de Cuenta y resumen cada vez que la pantalla queda a la vista y el de la sesión, al abrir
+  Servicios clásicos. La excepción es `storage_eager_open`, que se lee una sola vez, al abrir la app: rige desde el
+  próximo arranque en frío. Release no los puede encender.
 - Lo que no se envía no cambia. Un valor por endpoint sin `default=` usa el valor de fábrica como global.
 - Un valor inválido no se aplica: el escenario efectivo y lo rechazado se imprimen en logcat con la
   etiqueta `CarteraDemo`.
@@ -814,7 +819,9 @@ Al pagar, la Constancia queda como única pantalla: Atrás y Finalizar cierran l
 Las marcas de contenido visible son `legacy_empresas` (la lista cargada), `legacy_recibos` (la lista o el
 estado vacío) y `legacy_constancia` (cuando el WebView terminó de cargar la constancia), una vez por entrada a la
 pantalla. Un error de red o del servidor abre un diálogo de AppCompat
-con Reintentar y Cancelar; un 401 cierra la Activity y abre el modal de sesión expirada en Compose.
+con Reintentar y Cancelar; un 401 cierra la Activity y abre el modal de sesión expirada en Compose, también cuando
+la respuesta es de una pantalla que ya no está a la vista (una búsqueda de Empresas que seguía en vuelo, por
+ejemplo).
 
 `:legacy` hace sus llamadas con su propio Retrofit sobre el cliente HTTP de la app (`LegacyHttpClient`), así
 llevan el token y pasan por los interceptores del escenario como las de Compose.

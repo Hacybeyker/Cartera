@@ -10,4 +10,8 @@ class ClientFlagsLegacyFeatureFlags @Inject constructor(private val flags: Featu
     override fun billersFullRebind(): Boolean = flags.isEnabled(FeatureFlag.BILLERS_FULL_REBIND)
 
     override fun debtsMainDecode(): Boolean = flags.isEnabled(FeatureFlag.DEBTS_MAIN_DECODE)
+
+    override fun sessionWatchOneShot(): Boolean = flags.isEnabled(FeatureFlag.SESSION_WATCH_ONE_SHOT)
+
+    override fun accountResumeLoad(): Boolean = flags.isEnabled(FeatureFlag.ACCOUNT_RESUME_LOAD)
 }

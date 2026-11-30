@@ -5,6 +5,7 @@ import com.hacybeyker.cartera.legacy.account.domain.LoadPayableAccountsUseCase
 import com.hacybeyker.cartera.legacy.core.data.LegacyApiCaller
 import com.hacybeyker.cartera.legacy.core.data.LegacyJson
 import com.hacybeyker.cartera.legacy.core.di.LegacyNetworkModule
+import com.hacybeyker.cartera.legacy.core.domain.SessionNotices
 import com.hacybeyker.cartera.legacy.integration.LegacyApiConfig
 import com.hacybeyker.cartera.legacy.integration.LegacyHttpClient
 import com.hacybeyker.cartera.legacy.testing.RecordingSessionExpiry
@@ -32,7 +33,7 @@ class RemoteAccountRepositoryTest {
         )
         repository = RemoteAccountRepository(
             LegacyNetworkModule.provideAccountsApi(retrofit),
-            LegacyApiCaller(LegacyJson.instance, RecordingSessionExpiry())
+            LegacyApiCaller(LegacyJson.instance, RecordingSessionExpiry(), SessionNotices())
         )
     }
 

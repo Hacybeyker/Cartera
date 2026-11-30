@@ -6,6 +6,7 @@ import com.hacybeyker.cartera.legacy.core.di.LegacyNetworkModule
 import com.hacybeyker.cartera.legacy.core.domain.LegacyError
 import com.hacybeyker.cartera.legacy.core.domain.LegacyException
 import com.hacybeyker.cartera.legacy.core.domain.ProblemCode
+import com.hacybeyker.cartera.legacy.core.domain.SessionNotices
 import com.hacybeyker.cartera.legacy.integration.LegacyApiConfig
 import com.hacybeyker.cartera.legacy.integration.LegacyHttpClient
 import com.hacybeyker.cartera.legacy.payment.data.RemotePaymentRepository
@@ -46,7 +47,7 @@ class RemotePaymentRepositoryTest {
         )
         repository = RemotePaymentRepository(
             LegacyNetworkModule.providePaymentsApi(retrofit),
-            LegacyApiCaller(LegacyJson.instance, expiry)
+            LegacyApiCaller(LegacyJson.instance, expiry, SessionNotices())
         )
     }
 

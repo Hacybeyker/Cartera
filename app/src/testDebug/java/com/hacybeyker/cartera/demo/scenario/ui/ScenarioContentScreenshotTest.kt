@@ -59,7 +59,7 @@ class ScenarioContentScreenshotTest {
 
     // Más alto que el Pixel 5 para que entren todos los interruptores sin desplazar.
     @Test
-    @Config(qualifiers = "+h1950dp")
+    @Config(qualifiers = "+h2200dp")
     fun clientFlags() = compose.captureLightAndDark("escenario_interruptores") {
         ScenarioContent(
             uiState = ScenarioUiState(
@@ -74,7 +74,8 @@ class ScenarioContentScreenshotTest {
                     FeatureFlag.QUOTES_FULL_REFRESH,
                     FeatureFlag.CHART_LIVE_PATH,
                     FeatureFlag.BILLERS_FULL_REBIND,
-                    FeatureFlag.STOCK_DETAIL_STAGED_LOAD
+                    FeatureFlag.STOCK_DETAIL_STAGED_LOAD,
+                    FeatureFlag.PORTFOLIO_REUSE_WINDOW
                 )
             ),
             onAction = {},
