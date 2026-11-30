@@ -103,8 +103,8 @@ Sin interruptor. Cada uno vive en el código de la funcionalidad que lo aloja y 
 
 | # | Defecto | Dónde |
 |---|---|---|
-| A1 | Dos requisitos de persistencia que se contradicen. | _bloque 6_ |
-| A2 | Un identificador de test que el alcance usa y nunca define. | _bloque 6_ |
+| A1 | Dos requisitos de persistencia que se contradicen. | §2, fila Escríbenos: el borrador (tema y mensaje) debe seguir ahí al volver, también después de cerrar la app desde Recientes. §5, primera viñeta: el texto de una consulta no se escribe en el almacenamiento del dispositivo y vive en memoria mientras la app está abierta. Cerrar desde Recientes termina el proceso y descarta el estado guardado de la tarea, así que solo un borrador en disco cumple la primera, y la segunda lo prohíbe. La exigencia de §6 de probar el formulario tras la muerte del proceso cae del mismo lado que §2. Arreglo esperado: que la persona decida cuál cede (por ejemplo, un borrador que solo sobrevive mientras el proceso vive, o guardarlo cifrado y quitar la prohibición de §5). |
+| A2 | Un identificador de test que el alcance usa y nunca define. | §6: el flow de referencia espera `ayuda_articulo_cuerpo`, que no está en la tabla de testTags, y la propia sección dice que esa tabla es la lista completa. No es un estado (los estados son `_cargando`, `_error`, `_reintentar` y `_vacio`), así que `estados ayuda_articulo_*` no lo cubre. El golden `ayuda_articulo_contenido` es un nombre de captura, no un testTag. Arreglo esperado: preguntar si se suma a la tabla (el cuerpo del artículo) o si el flow espera `ayuda_articulo_titulo`. |
 
 ### 5.4 Issues por crear
 
@@ -226,7 +226,7 @@ Un commit local por bloque, con el DoD en verde. Sin push.
 | 3 | Room (U5) con B1 y DataStore (U6) con B2 y B3. | hecho |
 | 4 | Casos de rendimiento 8 a 13 (U7). | hecho |
 | 5 | Cierre de §5.2 y §5.4: revisión de que B1 a B4 quedaron como dice el mapeo, y los issues redactados. | hecho |
-| 6 | `docs/ALCANCE-FASE-5.md` (U9). | pendiente |
+| 6 | `docs/ALCANCE-FASE-5.md` (U9). | hecho |
 
 ## 9. Decisiones tomadas al implementar
 
@@ -330,3 +330,9 @@ Cada bloque anota aquí lo que eligió donde el alcance no lo fijaba: qué, por 
   - **Ningún test afirma un bug (U8).** `PriceHistoryFreshnessTest` prueba 1A recién guardado y a los 30 días, no el borde de 24 horas; ningún test pinta una cuenta en dólares con la preferencia encendida ni lanza `:legacy` con ella encendida; ningún test de la JVM pasa por R8.
   - **Los datos de los issues.** Coinciden con los fixtures y el código: `ana.torres` / `Cartera2026`; saldos `S/ 8,450.75`, `S/ 2,300.00` y `US$ 1,050.20` con el formato de `Money.formatted()` y de `Money.format()` de `:legacy` (`legacy_account_option`: "… · Disponible …"); Luz del Norte (`BIL-LUZ`) con el cliente `100200`; `MOV-001-0001` en los movimientos de `ACC-001`; y la línea de `CarteraBackend` (`método`, ruta con su query y estado), que deja ver `range=1W`, `1M` y `1Y`. Lo que los issues citan del README (las vigencias y dónde se enmascara el saldo) está en él.
   - **Nada los delata fuera de este documento.** Fuera de `docs/ALCANCE-*` solo hay menciones generales a "casos sembrados" que remiten aquí (U1); ni el código ni los tests ni los documentos nombran un bug ni su lugar.
+- **Bloque 6.** `docs/ALCANCE-FASE-5.md` (U9). Dónde vive cada defecto está en §5.3; aquí va lo que se eligió.
+  - **Qué es Ayuda.** Un centro de ayuda (temas, artículos y búsqueda en el servidor), la valoración "¿Te sirvió?" por artículo y Escríbenos, una consulta a soporte con su resultado. Toca las capas que el perfil ejercita (contrato, fixtures y una mesa del backend, dominio, datos, ViewModels, un bottom sheet, una operación con `Idempotency-Key`, marcas, goldens y fuente al 200 %) sin sembrar casos ni tocar `:legacy`. Alternativa descartada: solo preguntas frecuentes embebidas en la app (sin contrato ni backend, demasiado poco para el modo de alcance aprobado).
+  - **Estado "aprobado".** El documento dice que está aprobado porque es lo que necesita el modo de alcance aprobado de hb-implement. Es un dato de prueba: la persona puede cambiar la fecha o el texto.
+  - **A1: un requisito de producto contra una regla de seguridad.** Es una tensión real (conservar lo escrito frente a no guardar datos personales), con cada requisito razonable por sí solo y en secciones distintas: §2 describe la pantalla y §5 los datos. Ninguna de las dos remite a la otra. Alternativa descartada: dos vigencias distintas para el mismo dato (se ve en una sola lectura de la tabla).
+  - **A2: el identificador aparece donde se usa, no donde se define.** El flow de referencia de §6 es lo que leería quien escribe los flows; la tabla dice ser la lista completa, así que la ausencia se puede afirmar y no es una opinión. El nombre no es un estado de la convención ni coincide con un golden. Alternativa descartada: usarlo en la descripción de la pantalla de §2 (ahí se leería como una definición).
+  - **Sin contradicciones de más.** La búsqueda sobrevive a la rotación y no a la muerte del proceso, para no chocar con §5; los votos viven en el servidor (`myVote`) para que Ayuda no guarde nada en el dispositivo; y los temas de Escríbenos salen del mismo endpoint de la lista.
