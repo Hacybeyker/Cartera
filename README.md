@@ -5,7 +5,7 @@
 [![Release](https://github.com/Hacybeyker/Cartera/actions/workflows/release.yml/badge.svg)](https://github.com/Hacybeyker/Cartera/actions/workflows/release.yml)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=com.hacybeyker.cartera&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=com.hacybeyker.cartera)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?logo=kotlin&logoColor=white)
-![Compose](https://img.shields.io/badge/Jetpack_Compose-BOM_2026.09.00-4285F4?logo=jetpackcompose&logoColor=white)
+![Compose](https://img.shields.io/badge/Jetpack_Compose-BOM_2026.11.01-4285F4?logo=jetpackcompose&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-minSdk_26-3DDC84?logo=android&logoColor=white)
 
 > App Android demo de billetera digital y banco de pruebas realista para las skills de [agent-skills](https://github.com/Hacybeyker/agent-skills) y las pruebas E2E con [testigo](https://github.com/Hacybeyker/testigo). Fea pero fiel: importa el comportamiento (esperas de red, fallos, sesión que expira, pantallas que se interponen), no el diseño visual.

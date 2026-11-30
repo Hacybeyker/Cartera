@@ -26,7 +26,9 @@ val debugBaseUrl: String =
 android {
     namespace = "com.hacybeyker.cartera"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {

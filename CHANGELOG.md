@@ -132,7 +132,9 @@
 - `ApiCaller` ya no trata cualquier `IllegalArgumentException` como respuesta inválida, solo los errores de lectura de la respuesta.
 - Las marcas de contenido visible avisan una vez por cada carga o refresco, no una vez por pantalla.
 - `hilt-lifecycle-viewmodel-compose` se declara en el catálogo en vez de llegar transitiva.
-- Gradle 9.9.0, AGP 9.5.1 y Navigation 3 1.2.1.
+- Gradle 9.9.3, AGP 9.5.3, Navigation 3 1.2.1, Compose BOM 2026.11.01, `kotlinx-serialization` 1.13.0, KSP 2.3.14, Robolectric 4.18.1, Roborazzi 1.79.0, el plugin de Sonar 7.6.0.18749 y `actions/setup-java` 6.3.0 en el CI.
+- `compileSdk` pasa a 37.1 en `app` y `:legacy`, que exige Compose 1.13 (del BOM 2026.11.01); `targetSdk` sigue en 37.
+- La capa de coach marks bloquea los toques sobre Home sin consumirlos: con Compose 1.13, consumirlos cancelaba Siguiente y Omitir.
 - Login avisa su marca `login` cuando ya sabe si muestra "Ingresar con huella".
 - Tras el onboarding (o tras el login, si ya se vio) puede seguir la oferta de ingreso con huella en vez de Home.
 - `MainActivity` pasa a ser una `FragmentActivity`, que `BiometricPrompt` exige.
