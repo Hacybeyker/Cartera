@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.hacybeyker.cartera.core.domain.AppError
 import com.hacybeyker.cartera.core.domain.movement.Movement
+import com.hacybeyker.cartera.core.testing.TestAccounts
 import com.hacybeyker.cartera.core.testing.captureLightAndDark
 import com.hacybeyker.cartera.core.ui.movement.MovementListUiState
 import com.hacybeyker.cartera.core.ui.paging.PagedList
@@ -98,6 +99,21 @@ class HomeScreenshotTest {
     }
 
     @Test
+    fun overviewAccountsWithHiddenBalances() = compose.captureLightAndDark("inicio_cuentas_saldos_ocultos") {
+        OverviewContent(
+            uiState = OverviewUiState(
+                isLoading = false,
+                firstName = "Ana",
+                accounts = TestAccounts,
+                balancesHidden = true
+            ),
+            onAction = {},
+            accountsActions = noActions,
+            onMenuClick = {}
+        ) {}
+    }
+
+    @Test
     fun overviewLoading() = compose.captureLightAndDark("inicio_cargando") {
         OverviewContent(uiState = OverviewUiState(), onAction = {}, accountsActions = noActions, onMenuClick = {}) {}
     }
@@ -123,6 +139,28 @@ class HomeScreenshotTest {
             AllMovementsContent(uiState = movements(PagedList(previewMovements)), onAction = {}, onMovementClick = {})
         }
     }
+
+    @Test
+    fun overviewAccountsAtLargeFont() = compose.captureLightAndDark("inicio_cuentas_fuente_200", fontScale = 2f) {
+        OverviewContent(uiState = loadedOverview, onAction = {}, accountsActions = noActions, onMenuClick = {}) {}
+    }
+
+    @Test
+    fun overviewMovementsTabAtLargeFont() =
+        compose.captureLightAndDark("inicio_movimientos_fuente_200", fontScale = 2f) {
+            OverviewContent(
+                uiState = loadedOverview.copy(selectedTab = OverviewTab.MOVEMENTS),
+                onAction = {},
+                accountsActions = noActions,
+                onMenuClick = {}
+            ) {
+                AllMovementsContent(
+                    uiState = movements(PagedList(previewMovements)),
+                    onAction = {},
+                    onMovementClick = {}
+                )
+            }
+        }
 
     @Test
     fun movementsLoadMoreError() = compose.captureLightAndDark("movimientos_mas_error") {
@@ -153,6 +191,17 @@ class HomeScreenshotTest {
     fun more() = compose.captureLightAndDark("mas_contenido") {
         MoreContent(uiState = MoreUiState(isLoading = false, fullName = "Ana Torres"), version = "0.1.0", onAction = {
         }, onLegacyClick = {}, onSecurityClick = {})
+    }
+
+    @Test
+    fun moreWithHiddenBalances() = compose.captureLightAndDark("mas_saldos_ocultos") {
+        MoreContent(
+            uiState = MoreUiState(isLoading = false, fullName = "Ana Torres", balancesHidden = true),
+            version = "0.1.0",
+            onAction = {},
+            onLegacyClick = {},
+            onSecurityClick = {}
+        )
     }
 
     @Test

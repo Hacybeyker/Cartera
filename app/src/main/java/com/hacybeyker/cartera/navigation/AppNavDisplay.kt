@@ -49,7 +49,8 @@ fun AppNavDisplay(
     backStack: NavBackStack<NavKey>,
     modifier: Modifier = Modifier,
     extraEntries: Set<NavEntryInstaller> = emptySet(),
-    hiddenScreens: Set<HiddenScreen> = emptySet()
+    hiddenScreens: Set<HiddenScreen> = emptySet(),
+    onSessionEnd: () -> Unit = {}
 ) {
     val back: () -> Unit = { backStack.removeLastOrNull() }
     val homeTabRequest = remember { HomeTabRequest() }
@@ -66,11 +67,11 @@ fun AppNavDisplay(
             loginEntry(onLoggedIn = { step -> backStack.resetTo(step.navKey()) })
             termsEntry(
                 onAccepted = { step -> backStack.resetTo(step.navKey()) },
-                onRejected = { backStack.resetTo(LoginNavKey) }
+                onRejected = { backStack.endSession(onSessionEnd) }
             )
             onboardingEntry(onFinished = { step -> backStack.resetTo(step.navKey()) })
             biometricEntries(onOfferResolved = { backStack.resetTo(HomeNavKey) }, onBack = back)
-            homeEntry(actions = backStack.homeActions(hiddenScreens), tabRequest = homeTabRequest)
+            homeEntry(actions = backStack.homeActions(hiddenScreens, onSessionEnd), tabRequest = homeTabRequest)
             movementsEntries(
                 onBack = back,
                 onMovementClick = { backStack.add(MovementDetailNavKey(it)) },
@@ -116,7 +117,7 @@ fun AppNavDisplay(
     )
 }
 
-private fun NavBackStack<NavKey>.homeActions(hiddenScreens: Set<HiddenScreen>) = HomeActions(
+private fun NavBackStack<NavKey>.homeActions(hiddenScreens: Set<HiddenScreen>, onSessionEnd: () -> Unit) = HomeActions(
     onAccountClick = { add(AccountMovementsNavKey(it)) },
     onTransferClick = { add(TransferFormNavKey) },
     onMovementClick = { add(MovementDetailNavKey(it)) },
@@ -126,10 +127,16 @@ private fun NavBackStack<NavKey>.homeActions(hiddenScreens: Set<HiddenScreen>) =
     onLegacyClick = { add(LegacyNavKey) },
     onSecurityClick = { add(SecurityNavKey) },
     onHelpClick = { add(HelpNavKey) },
-    onLoggedOut = { resetTo(LoginNavKey) },
+    onLoggedOut = { endSession(onSessionEnd) },
     // Sin pantalla oculta (release), los 7 toques no hacen nada.
     onHiddenScreenRequested = { hiddenScreens.firstOrNull()?.let { add(it.navKey()) } }
 )
+
+/** La sesión terminó sin expirar (cierre de sesión o Términos rechazados): avisa y deja la pila en Login. */
+private fun NavBackStack<NavKey>.endSession(onSessionEnd: () -> Unit) {
+    onSessionEnd()
+    resetTo(LoginNavKey)
+}
 
 private fun EntryStep.navKey(): NavKey = when (this) {
     EntryStep.TERMS -> TermsNavKey

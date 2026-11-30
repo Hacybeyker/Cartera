@@ -1,5 +1,7 @@
 package com.hacybeyker.cartera.legacy.core.di
 
+import com.hacybeyker.cartera.kit.idempotency.IdempotencyKeyFactory
+import com.hacybeyker.cartera.kit.idempotency.UuidIdempotencyKeyFactory
 import com.hacybeyker.cartera.legacy.account.data.RemoteAccountRepository
 import com.hacybeyker.cartera.legacy.account.domain.AccountRepository
 import com.hacybeyker.cartera.legacy.billers.data.RemoteBillerRepository
@@ -9,11 +11,11 @@ import com.hacybeyker.cartera.legacy.core.domain.SchedulerProvider
 import com.hacybeyker.cartera.legacy.debts.data.RemoteDebtRepository
 import com.hacybeyker.cartera.legacy.debts.domain.DebtRepository
 import com.hacybeyker.cartera.legacy.payment.data.RemotePaymentRepository
-import com.hacybeyker.cartera.legacy.payment.data.UuidIdempotencyKeyFactory
-import com.hacybeyker.cartera.legacy.payment.domain.IdempotencyKeyFactory
+import com.hacybeyker.cartera.legacy.payment.domain.LegacyIdempotencyKeys
 import com.hacybeyker.cartera.legacy.payment.domain.PaymentRepository
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
@@ -34,8 +36,11 @@ abstract class LegacyBindingsModule {
     abstract fun bindPaymentRepository(repository: RemotePaymentRepository): PaymentRepository
 
     @Binds
-    abstract fun bindIdempotencyKeyFactory(factory: UuidIdempotencyKeyFactory): IdempotencyKeyFactory
-
-    @Binds
     abstract fun bindSchedulerProvider(provider: RxSchedulerProvider): SchedulerProvider
+
+    companion object {
+        @Provides
+        @LegacyIdempotencyKeys
+        fun provideIdempotencyKeyFactory(): IdempotencyKeyFactory = UuidIdempotencyKeyFactory()
+    }
 }

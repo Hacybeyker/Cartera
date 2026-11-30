@@ -13,8 +13,10 @@ import com.hacybeyker.cartera.feature.biometric.domain.usecase.EnableBiometricLo
 import com.hacybeyker.cartera.feature.biometric.ui.security.SecurityAction
 import com.hacybeyker.cartera.feature.biometric.ui.security.SecurityChange
 import com.hacybeyker.cartera.feature.biometric.ui.security.SecurityViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -167,5 +169,113 @@ class SecurityViewModelTest {
         assertEquals(0, vault.prompts)
     }
 
+    @Test
+    fun `the first time the screen is shown the status is read once, by the initial load`() = runTest {
+        loaded()
+
+        viewModel.onAction(SecurityAction.ScreenResumed)
+        advanceUntilIdle()
+
+        assertEquals(1, availability.checks)
+        assertEquals(1, viewModel.uiState.value.contentKey)
+    }
+
+    @Test
+    fun `coming back after registering a fingerprint enables the switch without reporting the content again`() =
+        runTest {
+            availability.available = false
+            shown()
+            assertFalse(viewModel.uiState.value.isAvailable)
+
+            availability.available = true
+            viewModel.onAction(SecurityAction.ScreenResumed)
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.isAvailable)
+            assertFalse(viewModel.uiState.value.isBiometricEnabled)
+            assertEquals(1, viewModel.uiState.value.contentKey)
+        }
+
+    @Test
+    fun `coming back after the key was invalidated turns the switch off`() = runTest {
+        vault.token = "dvc_1"
+        shown()
+        assertTrue(viewModel.uiState.value.isBiometricEnabled)
+
+        vault.keyInvalidated = true
+        viewModel.onAction(SecurityAction.ScreenResumed)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isBiometricEnabled)
+        assertNull(vault.token)
+    }
+
+    @Test
+    fun `coming back while the status still loads does not read it twice`() = runTest {
+        viewModel.onAction(SecurityAction.ScreenResumed)
+        viewModel.onAction(SecurityAction.ScreenResumed)
+        advanceUntilIdle()
+
+        assertEquals(1, availability.checks)
+        assertEquals(1, viewModel.uiState.value.contentKey)
+    }
+
+    @Test
+    fun `coming back while a change is in progress is ignored`() = runTest {
+        shown()
+        val checksBefore = availability.checks
+        viewModel.onAction(SecurityAction.BiometricToggled(true))
+
+        viewModel.onAction(SecurityAction.ScreenResumed)
+        assertTrue(viewModel.uiState.value.isWorking)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isBiometricEnabled)
+        assertFalse(viewModel.uiState.value.isWorking)
+        // Solo la comprobación que hace el propio cambio antes de pedir la huella.
+        assertEquals(checksBefore + 1, availability.checks)
+    }
+
+    @Test
+    fun `a change wins over a status check that answers late`() = runTest {
+        vault.token = "dvc_1"
+        shown()
+        val gate = CompletableDeferred<Unit>()
+        vault.stateGate = gate
+        viewModel.onAction(SecurityAction.ScreenResumed)
+        runCurrent()
+
+        vault.stateGate = null
+        viewModel.onAction(SecurityAction.BiometricToggled(false))
+        advanceUntilIdle()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isBiometricEnabled)
+        assertFalse(viewModel.uiState.value.isWorking)
+    }
+
+    @Test
+    fun `a newer status check replaces the one still running`() = runTest {
+        availability.available = false
+        shown()
+        val gate = CompletableDeferred<Unit>()
+        vault.stateGate = gate
+        viewModel.onAction(SecurityAction.ScreenResumed)
+        runCurrent()
+
+        vault.stateGate = null
+        availability.available = true
+        viewModel.onAction(SecurityAction.ScreenResumed)
+        advanceUntilIdle()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isAvailable)
+    }
+
     private fun TestScope.loaded(): SecurityViewModel = viewModel.also { advanceUntilIdle() }
+
+    /** Cargada y ya vista: el aviso de que la pantalla se mostró por primera vez quedó atrás. */
+    private fun TestScope.shown(): SecurityViewModel = loaded().also { it.onAction(SecurityAction.ScreenResumed) }
 }

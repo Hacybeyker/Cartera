@@ -21,6 +21,10 @@ class PaymentFlow @Inject constructor() {
     var isStarted: Boolean = false
         private set
 
+    /** Si las pantallas muestran los saldos de las cuentas: lo decide quien abre el módulo, una vez por visita. */
+    var balancesVisible: Boolean = true
+        private set
+
     var biller: Biller? = null
         private set
 
@@ -50,8 +54,9 @@ class PaymentFlow @Inject constructor() {
     val accountsChanged: Boolean
         get() = payment != null || mayHaveCharged
 
-    fun start() {
+    fun start(balancesVisible: Boolean = true) {
         isStarted = true
+        this.balancesVisible = balancesVisible
     }
 
     fun chooseBiller(biller: Biller) {

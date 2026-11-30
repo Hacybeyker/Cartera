@@ -18,7 +18,7 @@ fun MovementDetailScreen(
         hiltViewModel<MovementDetailViewModel, MovementDetailViewModel.Factory> { it.create(movementId) }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    ReportContentVisible(mark = MovementDetailTestTags.MARK, contentKey = uiState.contentKey)
+    ReportContentVisible(mark = MovementDetailTestTags.MARK, contentKey = uiState.detail.contentKey)
     MovementDetailContent(
         uiState = uiState,
         onAction = viewModel::onAction,

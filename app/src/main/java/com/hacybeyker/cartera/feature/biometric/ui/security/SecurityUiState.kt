@@ -27,4 +27,7 @@ sealed interface SecurityAction {
     data object RetryClicked : SecurityAction
 
     data object ErrorDismissed : SecurityAction
+
+    /** La pantalla volvió a primer plano: la huella pudo registrarse o quitarse en Ajustes mientras tanto. */
+    data object ScreenResumed : SecurityAction
 }

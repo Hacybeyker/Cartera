@@ -22,7 +22,9 @@ data class Sizes(
     val chartStroke: Dp = 2.dp,
     /** Borde y esquinas del hueco que resalta un elemento bajo los coach marks. */
     val highlightStroke: Dp = 2.dp,
-    val highlightCorner: Dp = 12.dp
+    val highlightCorner: Dp = 12.dp,
+    /** Espacio al final de una lista con un botón flotante encima: la última fila sube hasta quedar libre de él. */
+    val floatingButtonClearance: Dp = 80.dp
 )
 
 val LocalSizes = staticCompositionLocalOf { Sizes() }

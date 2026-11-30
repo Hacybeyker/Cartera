@@ -35,17 +35,42 @@
 ├── app/src/main/java/com/hacybeyker/cartera/
 │   ├── core/              # Compartido: design system y componentes comunes, dominio y datos de sesión,
 │   │                      # configuración, primer uso, cuentas y movimientos, mercado y portafolio,
-│   │                      # cliente del canal en vivo, paginación, cliente HTTP y marcas de contenido visible
-│   ├── navigation/        # CarteraApp (raíz), AppNavDisplay (Navigation 3) y la pila de entrada
+│   │                      # cliente del canal en vivo, paginación, cliente HTTP, marcas de contenido visible
+│   │                      # la base local (database/: Room, con el historial de precios guardado) y la
+│   │                      # preferencia "ocultar saldos" (DataStore)
+│   ├── navigation/        # CarteraApp (raíz), AppNavDisplay (Navigation 3), la pila de entrada y los
+│   │                      # enlaces de entrada (deeplink/)
 │   └── feature/<name>/    # splash, login, terms, onboarding, biometric, home, movements, transfer,
 │                          # market, order, exchange, help y legacy
 │                          # (domain / data / ui / di)
+├── app/schemas/           # Esquema de la base local, un JSON por versión (lo escribe Room al compilar)
 ├── app/src/demoTools/     # Backend embebido y escenarios (solo debug y demo)
 ├── app/src/debug/res/xml/ # Tráfico sin TLS en debug: 127.0.0.1 y 10.0.2.2 (la variante demo tiene el suyo, solo con 127.0.0.1)
+├── kit/                   # Unidad `cartera-kit` (Kotlin puro para la JVM): build de Gradle propio, con su versión y su CHANGELOG
+├── maven-repo/            # Repositorio Maven de archivos: el `cartera-kit` publicado que consumen `app` y `:legacy`
+├── local-modules.properties # `cartera-kit=true` pasa la unidad a fuente (solo en local; se versiona en `false`)
 ├── AGENTS.md              # Reglas del proyecto para agentes de IA (CLAUDE.md lo importa)
 └── gradle/
-    └── libs.versions.toml # Catálogo centralizado de versiones
+    └── libs.versions.toml # Catálogo centralizado de versiones (también la versión fijada de `cartera-kit`)
 ```
+
+### Unidad publicada `cartera-kit`
+
+`kit/` es una librería de Kotlin puro, sin Android, con la fábrica de `Idempotency-Key` que usan `app` y `:legacy`.
+No es un módulo de este build: tiene su `settings.gradle.kts`, su versión (`kit/gradle.properties`) y su changelog
+(`kit/CHANGELOG.md`), y se publica como `com.hacybeyker.cartera:cartera-kit` en `maven-repo/`. Los dos módulos
+consumen ese jar con la versión fijada en `gradle/libs.versions.toml` (`carteraKit`), así que **editar `kit/` no cambia
+la app** hasta publicar una versión nueva y subir la versión fijada.
+
+```bash
+./gradlew -p kit check      # Verifica la unidad: ktlint, detekt, tests y cobertura (el CI no lo corre)
+./gradlew -p kit publish    # Publica en maven-repo/ la versión de kit/gradle.properties
+```
+
+Para ver en la app un cambio de la unidad sin publicarla, pon `cartera-kit=true` en `local-modules.properties`: el
+build toma `kit/` en fuente en vez del jar, y `false` lo devuelve al artefacto. Con la unidad en fuente,
+`./gradlew :app:dependencies --configuration debugRuntimeClasspath | grep cartera-kit` muestra `-> project ':kit'`.
+Ese cambio es configuración local: el archivo se versiona en `false`.
 
 ---
 
@@ -289,7 +314,9 @@ tras el nuevo login, no se repiten Términos ni Onboarding.
 - Si el servidor ya no reconoce el dispositivo (`INVALID_DEVICE`, por ejemplo tras `RESET_DATA`) o se
   registró una huella nueva, la app borra lo guardado, oculta el botón y lo explica bajo el formulario.
 - **Más → Seguridad**: el interruptor "Ingresar con huella" activa el registro o lo desactiva
-  (`DELETE /auth/biometric` y se borran el token y la clave). Sin huella en el dispositivo queda
+  (`DELETE /auth/biometric` y se borran el token y la clave). Al volver a la app con Seguridad a la
+  vista (por ejemplo, tras registrar o quitar una huella en Ajustes), la pantalla vuelve a leer el
+  estado de la huella, sin llamar al servidor. Sin huella en el dispositivo queda
   deshabilitado. Cerrar sesión no borra el `deviceToken`.
 - El `deviceToken` cifrado queda fuera de los backups. `pm clear` (o `clearState`) lo borra y vuelve a
   mostrar la oferta.
@@ -309,6 +336,27 @@ adb -e emu finger touch 1 && adb -e emu finger remove 1
 adb -e emu finger touch 1
 ```
 
+### Enlace a un movimiento
+
+`cartera://movements/<id>` abre el Detalle de ese movimiento:
+
+```bash
+adb shell am start -a android.intent.action.VIEW -d "cartera://movements/MOV-001-0001" com.hacybeyker.cartera
+```
+
+- **Sin sesión** (la app cerrada, o abierta antes de llegar a Home) el enlace espera a que termine la
+  entrada (login y, si tocan, Términos, Onboarding y la oferta de huella) y entonces la pila queda en
+  `[Home, Detalle]`. **Con la app en Home o más adentro**, el Detalle se apila en el momento sobre la
+  pantalla que estuviera abierta; si ese Detalle ya estaba en la pila, se vuelve a él en vez de
+  repetirlo.
+- Se abre una sola vez: volver, rotar o entrar de nuevo no lo repite. Cerrar sesión, rechazar los
+  Términos o una sesión expirada descartan el que esperaba. Si el proceso muere mientras espera, se
+  conserva y se abre tras el login.
+- Solo vale esa forma exacta: esquema `cartera`, host `movements` y un id de movimiento
+  (`MOV-001-0001`, `MOV-002-T0001`), sin query, fragmento ni otro segmento. Cualquier otro enlace abre
+  la app como siempre y no navega. Un id bien formado que no existe llega al Detalle, que muestra su
+  error (`NOT_FOUND`).
+
 ---
 
 ## 🏠 Home y movimientos
@@ -322,7 +370,7 @@ Home  [barra inferior: Inicio · Mercado · Cambio · Más; coach marks la prime
 ├─ Mercado ──► Detalle de acción ──► [Operar: Comprar · Vender] ──► Orden ──► Confirmación ──► Resultado ──► Home (Mercado)
 │     └─ Mi portafolio ──► Detalle de acción
 ├─ Cambio ──► Confirmación ──► Resultado ──► Home (Cambio)
-└─ Más ──► Seguridad · Servicios clásicos (abre el módulo `:legacy`) · Cerrar sesión · Versión
+└─ Más ──► Seguridad · Ocultar saldos (interruptor) · Servicios clásicos (abre el módulo `:legacy`) · Cerrar sesión · Versión
 Menú lateral ──► Mi portafolio · Cambio (tab) · Seguridad · Ayuda (próximamente) · Cerrar sesión
 ```
 
@@ -330,9 +378,30 @@ Menú lateral ──► Mi portafolio · Cambio (tab) · Seguridad · Ayuda (pr�
 - **Inicio** pide `GET /me` y `GET /accounts` en paralelo. **Movimientos** carga al abrir el tab.
 - Las listas de movimientos se paginan por cursor, de a 20. Si falla la carga de más, aparece una fila
   con Reintentar al final y lo ya cargado se mantiene; el scroll no reintenta solo.
+- Cuando la primera fila de una lista de movimientos ya no se ve, aparece el botón **Volver arriba**
+  (abajo a la derecha), que lleva la lista al inicio sin pedir nada; al volver al inicio desaparece. La
+  lista deja espacio al final para que la última fila suba por encima del botón.
 - **Movimientos de cuenta** pide la cuenta y su primera página en paralelo. Detalle y Desglose se
   apilan sobre Home (sin barra inferior) y vuelven con `barra_volver` o Atrás. Un id que no existe
   (`NOT_FOUND`) se muestra como error sin Reintentar.
+- En el **Detalle**, **Copiar** deja el n.º de operación en el portapapeles y muestra unos segundos el
+  aviso "Número de operación copiado" al pie (un snackbar, no un diálogo). El aviso queda pendiente
+  hasta que terminó de mostrarse: si la pantalla rota a mitad, se ve otra vez; tras la muerte del
+  proceso no vuelve.
+- **Accesibilidad:** las filas que se tocan (movimientos, cuentas de Inicio, opciones de Más, acciones
+  y Mi portafolio en Mercado, tenencias) se anuncian como un solo botón con todo su texto, y el resumen
+  de Mi portafolio se lee de una vez. Con la fuente del sistema al 150 % o más, la fila de un
+  movimiento pasa el monto debajo de la fecha y deja a la descripción hasta tres líneas.
+- **Ocultar saldos** (interruptor en Más, apagado por defecto): con él encendido, el saldo de cada
+  cuenta se reemplaza por una máscara en Inicio · Cuentas, en la cabecera de Movimientos de cuenta
+  (`cuenta_saldo`), en el selector de cuentas de Cambio y de las órdenes y en Cuenta y resumen de
+  Servicios clásicos. En las listas (Inicio y el selector) la máscara conserva el símbolo de la moneda
+  (`S/ ••••`, `US$ ••••`), para que se siga viendo en qué moneda está cada cuenta; en la cabecera y en
+  Servicios clásicos es `••••`. Los montos de los movimientos, los formularios y los resultados no
+  cambian, y la fila no cambia de alto. Cambiarlo no pide nada al servidor ni repite ninguna marca. Se
+  guarda en el dispositivo (DataStore): sobrevive a cerrar la app y a cerrar sesión, entra en los
+  respaldos del dispositivo, y `pm clear` (o `clearState` en Maestro) lo apaga. `RESET_DATA` no lo
+  toca, porque es del backend.
 - **Cerrar sesión** pide confirmación y deja la pila en `[Login]`; el próximo login no repite
   Términos ni Onboarding.
 
@@ -389,6 +458,16 @@ code=1006 por=servidor` seguido de un `WS#n+1 abierto` alrededor de 1 s después
   el precio promedio, el valor de mercado y la ganancia o pérdida.
 - Cambiar de rango pide solo `GET …/history?range=`; si falla, el error y su Reintentar quedan en el
   lugar del gráfico y el resto del detalle sigue a la vista.
+- El historial de **1S, 1M y 1A** se guarda en el dispositivo (Room, `cartera.db`) y vale un tiempo: 1S,
+  una hora; 1M, seis horas; 1A, veinticuatro horas. Dentro de ese tiempo, volver a ese rango dibuja lo
+  guardado sin pedir nada (en el registro `CarteraBackend` no aparece ningún `GET …/history?range=` de
+  ese rango) y sin pasar por la carga. Pasado ese tiempo, se dibuja lo guardado, se vuelve a pedir y lo
+  nuevo lo reemplaza; si esa petición falla, se queda lo guardado, sin error. La primera vez que se abre
+  un rango se ve la carga y se hace la petición de siempre. **1D no se guarda**: se pide cada vez.
+- Lo guardado sobrevive a cerrar la app y a cerrar sesión (es un dato público de mercado, no de la
+  cuenta) y no va a los respaldos del dispositivo. Restablecer datos (`RESET_DATA`) no lo borra, porque
+  es del backend; se vacía al borrar los datos de la app (`adb shell pm clear com.hacybeyker.cartera` o
+  `clearState` en Maestro, que también borran términos, onboarding y escenario).
 - El último punto de la serie es el precio vigente. En 1D, cada precio del canal mueve el precio, la
   tenencia y el último punto del gráfico; en 1S, 1M y 1A el gráfico queda como se cargó y solo cambian
   el precio y la tenencia.
@@ -520,9 +599,9 @@ en su ventana (también los bottom sheets). La convención es snake_case en espa
 | Coach marks | `coach_capa`, `coach_paso_<n>` (1 a 3), `coach_siguiente` (también en el último paso, donde dice "Entendido"), `coach_omitir` |
 | Inicio | `inicio_pantalla`, `inicio_saludo`, `inicio_tab_cuentas`, `inicio_tab_movimientos` |
 | Inicio · Cuentas | `cuentas_lista`, `cuentas_item_<id>`, `cuentas_transferir` y estados `cuentas_*` |
-| Inicio · Movimientos | `movimientos_lista`, `movimientos_item_<id>`, `movimientos_mas_cargando`, `movimientos_mas_reintentar` y estados `movimientos_*` |
-| Movimientos de cuenta | `cuenta_pantalla`, `cuenta_saldo`, `cuenta_movimientos_lista`, `cuenta_movimientos_item_<id>`, `cuenta_movimientos_mas_reintentar` y estados `cuenta_*` |
-| Detalle | `movimiento_detalle`, `movimiento_monto`, `movimiento_ver_desglose` y estados `movimiento_*` |
+| Inicio · Movimientos | `movimientos_lista`, `movimientos_item_<id>`, `movimientos_mas_cargando`, `movimientos_mas_reintentar`, `movimientos_volver_arriba` (solo con la lista desplazada) y estados `movimientos_*` |
+| Movimientos de cuenta | `cuenta_pantalla`, `cuenta_saldo`, `cuenta_movimientos_lista`, `cuenta_movimientos_item_<id>`, `cuenta_movimientos_mas_reintentar`, `cuenta_movimientos_volver_arriba` (solo con la lista desplazada) y estados `cuenta_*` |
+| Detalle | `movimiento_detalle`, `movimiento_monto`, `movimiento_copiar_operacion`, `movimiento_ver_desglose`, `movimiento_aviso` (el snackbar, mientras se ve) y estados `movimiento_*` |
 | Desglose | `movimiento_desglose`, `desglose_ilustracion`, `desglose_linea_<n>` (desde 1) y estados `desglose_*` |
 | Mercado | `mercado_portafolio`, `mercado_lista`, `mercado_item_<symbol>`, `mercado_reconectando` y estados `mercado_*` |
 | Cambio | `cambio_pantalla`, `cambio_compra`, `cambio_venta`, `cambio_direccion`, `cambio_monto`, `cambio_origen`, `cambio_destino`, `cambio_estimado`, `cambio_como_calculamos`, `cambio_continuar`, `cambio_reconectando`, `<campo>_error` (`cambio_monto`, `cambio_origen`, `cambio_destino`) y estados `cambio_*` |
@@ -536,7 +615,7 @@ en su ventana (también los bottom sheets). La convención es snake_case en espa
 | Orden · confirmación | `orden_confirmacion`, `orden_confirmar`, `orden_cancelar`, `<campo>_error` (`orden_accion`, `orden_lado`, `orden_cantidad`, `orden_cuenta`), `modal_fondos_insuficientes`, `modal_tenencia_insuficiente` (cada uno con `_aceptar`) |
 | Orden · resultado | `orden_resultado`, `orden_resultado_operacion`, `orden_resultado_precio`, `orden_resultado_total`, `orden_resultado_saldo`, `orden_resultado_tenencia`, `orden_resultado_error`, `orden_volver_mercado` |
 | Mi portafolio | `portafolio_lista`, `portafolio_item_<symbol>`, `portafolio_reconectando` y estados `portafolio_*` (con `portafolio_vacio`) |
-| Más | `mas_pantalla`, `mas_nombre`, `mas_seguridad`, `mas_servicios_clasicos`, `mas_cerrar_sesion`, `mas_version` y estados `mas_*` |
+| Más | `mas_pantalla`, `mas_nombre`, `mas_seguridad`, `mas_ocultar_saldos` (interruptor), `mas_servicios_clasicos`, `mas_cerrar_sesion`, `mas_version` y estados `mas_*` |
 | Seguridad | `seguridad_pantalla`, `seguridad_huella` (interruptor) |
 | Servicios clásicos (puente en Compose) | `legacy_cargando` y `barra_volver`: se ve unos instantes mientras abre `LegacyActivity` |
 | Servicios clásicos (`:legacy`, `android:id`) | `legacy_actividad_barra`, `legacy_actividad_contenedor` y, por pantalla, los de la sección `:legacy`; la lista de Empresas, el teclado de la Clave y el WebView de la Constancia no tienen ids a propósito |
@@ -558,9 +637,11 @@ páginas. Rotar o volver a una pantalla sin datos nuevos no repite la marca. Mar
 `orden_confirmacion`, `orden_resultado`, `cambio_confirmacion` y `cambio_resultado`. `login` se avisa
 cuando la pantalla ya sabe si muestra "Ingresar con huella". Tras una transferencia,
 `inicio_cuentas` se dispara otra vez cuando llegan las cuentas refrescadas. `accion_detalle` se repite
-con cada rango cargado. Los precios en vivo no repiten `mercado`, `portafolio` ni `accion_detalle`: solo
+con cada rango cargado; un rango guardado que ya venció la avisa dos veces, al dibujar lo guardado y al
+reemplazarlo por lo recién pedido. Los precios en vivo no repiten `mercado`, `portafolio` ni `accion_detalle`: solo
 la carga y el refresco del portafolio. Las cotizaciones en vivo tampoco repiten `cambio`: solo la carga
-y el refresco de las cuentas. Por defecto nadie escucha. Para
+y el refresco de las cuentas. Encender o apagar "Ocultar saldos" no repite ninguna marca: los saldos se
+repintan sin cargar nada. Por defecto nadie escucha. Para
 recibirlas, agrega un `VisibleContentMarker` al conjunto desde un módulo de Hilt propio, sin tocar las
 pantallas:
 
@@ -600,6 +681,12 @@ devuelve a los valores por defecto. Release no tiene nada de esto.
 | Camino de dibujo del gráfico | `--ez chart_live_path true` | elige el camino de dibujo del gráfico del Detalle de acción; se ve igual | `false` |
 | Camino del buscador de Empresas | `--ez billers_full_rebind true` | elige el camino del buscador de Empresas de `:legacy`; se ve igual | `false` |
 | Camino de carga de Recibos pendientes | `--ez debts_main_decode true` | elige el camino de carga de los Recibos pendientes de `:legacy`; se ve igual | `false` |
+| Camino de apertura del almacenamiento local | `--ez storage_eager_open true` | elige el camino de apertura de la base local y de las preferencias al abrir la app; se ve igual | `false` |
+| Camino de carga del Detalle de acción | `--ez stock_detail_staged_load true` | elige el camino de carga del Detalle de acción; se ve igual | `false` |
+| Camino de inicio del cambio de divisas | `--ez exchange_direct_start true` | elige el camino de inicio del cambio al tocar Continuar en Cambio; termina en la misma pantalla | `false` |
+| Camino de escucha de la sesión en Servicios clásicos | `--ez session_watch_one_shot true` | elige cómo Servicios clásicos (`:legacy`) escucha el aviso de sesión expirada; se ve igual | `false` |
+| Camino de carga de Mi portafolio | `--ez portfolio_reuse_window true` | elige el camino de carga de Mi portafolio; termina en la misma pantalla | `false` |
+| Camino de carga de Cuenta y resumen | `--ez account_resume_load true` | elige el camino de carga de Cuenta y resumen de `:legacy`; se ve igual | `false` |
 | Valores por defecto | `--ez defaults true` | restablece el escenario antes de aplicar el resto | — |
 
 Ids de endpoint: `app_config`, `login`, `me`, `accounts`, `account`, `movements`, `movement`,
@@ -616,12 +703,17 @@ handshake del canal en vivo), `portfolio`, `orders`, `fx_rates`, `fx_exchanges`,
   `SET_SCENARIO --ei pin_pad_seed 7` por adb o con `pin_pad_seed: 7` en los argumentos de `launchApp`, antes de
   entrar a la pantalla.
 
-- Página completa de movimientos y las seis filas que la siguen son interruptores del cliente: no
+- Página completa de movimientos y las doce filas que la siguen son interruptores del cliente: no
   viajan al backend y tienen el mismo nombre en BuildConfig (`MOVEMENTS_FULL_PAGE`, `ACCOUNTS_EAGER_REFRESH`,
   `BREAKDOWN_RICH_TRANSITION`, `QUOTES_FULL_REFRESH`, `CHART_LIVE_PATH`, `BILLERS_FULL_REBIND`,
-  `DEBTS_MAIN_DECODE`), donde valen `false`. Rigen desde la próxima vez que se usan, sin reiniciar la app:
-  Mercado lo lee cada vez que se vuelve a ver el tab, el Detalle de acción, al abrirlo, y `:legacy` los
-  consulta (`LegacyFeatureFlags`) en cada tecla o carga. Release no los puede encender.
+  `DEBTS_MAIN_DECODE`, `STORAGE_EAGER_OPEN`, `STOCK_DETAIL_STAGED_LOAD`, `EXCHANGE_DIRECT_START`,
+  `SESSION_WATCH_ONE_SHOT`, `PORTFOLIO_REUSE_WINDOW`, `ACCOUNT_RESUME_LOAD`), donde valen
+  `false`. Rigen desde la próxima vez que se usan, sin reiniciar la app: Mercado lo lee cada vez que se vuelve a ver
+  el tab; el Detalle de acción, el del gráfico al abrirlo y el de su carga en cada carga; Cambio, el de inicio en
+  cada Continuar; Mi portafolio, el suyo en cada carga; y `:legacy` los consulta (`LegacyFeatureFlags`) en cada
+  tecla o carga, el de Cuenta y resumen cada vez que la pantalla queda a la vista y el de la sesión, al abrir
+  Servicios clásicos. La excepción es `storage_eager_open`, que se lee una sola vez, al abrir la app: rige desde el
+  próximo arranque en frío. Release no los puede encender.
 - Lo que no se envía no cambia. Un valor por endpoint sin `default=` usa el valor de fábrica como global.
 - Un valor inválido no se aplica: el escenario efectivo y lo rechazado se imprimen en logcat con la
   etiqueta `CarteraDemo`.
@@ -646,6 +738,11 @@ adb shell am broadcast --include-stopped-packages -p com.hacybeyker.cartera \
 # Teclado de la clave en un orden determinista (semilla 7); 0 lo deja fijo
 adb shell am broadcast --include-stopped-packages -p com.hacybeyker.cartera \
   -a com.hacybeyker.cartera.demo.SET_SCENARIO --ei pin_pad_seed 7
+
+# Camino de apertura del almacenamiento local: se lee al abrir la app, así que se cambia con la app cerrada
+adb shell am force-stop com.hacybeyker.cartera
+adb shell am broadcast --include-stopped-packages -p com.hacybeyker.cartera \
+  -a com.hacybeyker.cartera.demo.SET_SCENARIO --ez storage_eager_open true
 
 # Volver a los fixtures (saldos, movimientos, tenencias, precios, cotizaciones, huella e idempotencia;
 # los dispositivos registrados para la huella son lo único que sobrevive a cerrar la app)
@@ -682,6 +779,8 @@ Los interruptores van igual, como texto o booleano:
 ```
 
 Si un flow no usa argumentos, el orden es `pm clear` → broadcast → `launchApp` sin `clearState`.
+`storage_eager_open` como argumento de `launchApp` rige en ese mismo arranque: la app lo lee después de
+guardar los argumentos.
 
 **Desde la app.** En Más, 7 toques en Versión abren la pantalla Escenario, con los mismos campos que
 adb (en el mismo formato), más Guardar, Valores por defecto y Restablecer datos. Release no la
@@ -693,13 +792,16 @@ compila: ahí los 7 toques no hacen nada.
 
 Un módulo Android library con el stack de una app clásica a propósito: Fragments, XML con ViewBinding,
 MVP, RxJava 3, AppCompat y Material Components, con Hilt para la DI. `app` depende de él y lo abre desde
-Más ► Servicios clásicos con `LegacyContract`, que lanza `LegacyActivity` y devuelve un `LegacyResult`.
+Más ► Servicios clásicos con `LegacyContract`, que lanza `LegacyActivity` con un `LegacyInput` y devuelve un
+`LegacyResult`. `LegacyInput(balancesVisible)` dice si el módulo muestra los saldos de las cuentas: `app` lo arma
+con la preferencia "Ocultar saldos" y `:legacy` lo conserva durante toda la visita, también al rotar.
 
 `:legacy` no ve nada de `app`: define sus propias interfaces (`LegacySession`, `LegacyApiConfig`,
 `LegacySessionExpiry`, `LegacyContentMarker` y `LegacyFeatureFlags`, con los nombres de las marcas en
 `LegacyMarks`) y `app` las conecta con Hilt en `feature/legacy/`. Sus ids son `android:id` en snake_case con el prefijo
 `legacy_<pantalla>_<elemento>`. Pasa por los mismos gates que `app`: ktlint, detekt, Lint, Kover y goldens
-de Roborazzi en claro y oscuro.
+de Roborazzi en claro y oscuro. Casi todo es Kotlin; `CustomerCodeNormalizer` (`customer/domain/`) es Java y
+convive con él en el mismo source set: ktlint y detekt no la analizan, Lint y Kover sí.
 
 Servicios clásicos es el pago de servicios, que `:legacy` recorre con la pila de Fragments de
 `LegacyActivity`; la flecha de la barra y Atrás retroceden una pantalla y, en Empresas, cierran la Activity.
@@ -708,16 +810,18 @@ Al pagar, la Constancia queda como única pantalla: Atrás y Finalizar cierran l
 | Pantalla | Qué hace | Ids (`android:id`) |
 |---|---|---|
 | Empresas | Lista por rubro (`GET /billers?query=`); el buscador consulta al servidor mientras se escribe | `legacy_empresas_buscar`, `legacy_empresas_lista`, `legacy_empresas_cargando`, `legacy_empresas_vacio`. Las filas no tienen id: se eligen por texto |
-| Código de cliente | Valida el código con el formato de la empresa | `legacy_codigo_empresa`, `legacy_codigo_campo`, `legacy_codigo_continuar` |
+| Código de cliente | Quita del código los espacios, guiones y puntos con que viene en el recibo y lo valida con el formato de la empresa | `legacy_codigo_empresa`, `legacy_codigo_campo`, `legacy_codigo_continuar` |
 | Recibos pendientes | Casillas con período, vencimiento e importe, y el total elegido (`GET /billers/{id}/debts`) | `legacy_recibos_cliente`, `legacy_recibos_lista`, `legacy_recibos_total`, `legacy_recibos_continuar`, `legacy_recibos_vacio`, `legacy_recibos_cargando` |
-| Cuenta y resumen | Resumen de los recibos y cuenta de cargo en soles (`GET /accounts`) | `legacy_cuenta_resumen`, `legacy_cuenta_total`, `legacy_cuenta_grupo`, `legacy_cuenta_aviso`, `legacy_cuenta_continuar`, `legacy_cuenta_vacio`, `legacy_cuenta_cargando` |
+| Cuenta y resumen | Resumen de los recibos y cuenta de cargo en soles (`GET /accounts`); con los saldos ocultos, cada cuenta dice "Disponible ••••" | `legacy_cuenta_resumen`, `legacy_cuenta_total`, `legacy_cuenta_grupo`, `legacy_cuenta_aviso`, `legacy_cuenta_continuar`, `legacy_cuenta_vacio`, `legacy_cuenta_cargando` |
 | Clave | Teclado de cuatro dígitos; al completar el cuarto envía el pago por sí solo (`POST /bill-payments`) | `legacy_clave_titulo`, `legacy_clave_puntos`, `legacy_clave_mensaje`, `legacy_clave_cargando`. El teclado no tiene id ni descripción: cada tecla es un nodo virtual de accesibilidad con su texto (`0` a `9` y `Borrar`) |
 | Constancia | La constancia del pago en un WebView (`GET /bill-payments/{id}/voucher`, HTML) y Finalizar | `legacy_constancia_contenedor`, `legacy_constancia_cargando`, `legacy_constancia_mensaje`, `legacy_constancia_finalizar`. El WebView no tiene id: su texto se lee por accesibilidad |
 
 Las marcas de contenido visible son `legacy_empresas` (la lista cargada), `legacy_recibos` (la lista o el
 estado vacío) y `legacy_constancia` (cuando el WebView terminó de cargar la constancia), una vez por entrada a la
 pantalla. Un error de red o del servidor abre un diálogo de AppCompat
-con Reintentar y Cancelar; un 401 cierra la Activity y abre el modal de sesión expirada en Compose.
+con Reintentar y Cancelar; un 401 cierra la Activity y abre el modal de sesión expirada en Compose, también cuando
+la respuesta es de una pantalla que ya no está a la vista (una búsqueda de Empresas que seguía en vuelo, por
+ejemplo).
 
 `:legacy` hace sus llamadas con su propio Retrofit sobre el cliente HTTP de la app (`LegacyHttpClient`), así
 llevan el token y pasan por los interceptores del escenario como las de Compose.
@@ -757,6 +861,18 @@ El CI encadena `test koverVerifyDebug verifyRoborazziDebug` en una sola invocaci
 una vez y los tres gates reutilizan esa corrida. Aparte, el job `contract` corre Spectral sobre
 `api/openapi.yaml` y `api/asyncapi.yaml` (cero problemas), sin depender de los demás. Los tests de contrato
 (`demo/contract/`) validan las respuestas del backend embebido y los ejemplos contra el esquema; Kover no los mide.
+
+Inicio y las listas de movimientos tienen además goldens con la fuente del sistema al 200 %
+(`*_fuente_200_{claro,oscuro}.png`): fijan que a ese tamaño nada se corta ni se monta.
+
+La base local (Room) también se prueba en la JVM: el DAO y el repositorio, contra la base real en
+memoria, y cada cambio de esquema, con `MigrationTestHelper` sobre los JSON de `app/schemas/`
+(`CarteraDatabaseMigrationTest`): lo guardado tiene que sobrevivir a la migración.
+
+La preferencia "ocultar saldos" (DataStore) se prueba igual, sin emulador: la fuente local y el
+repositorio, con un DataStore real sobre un archivo temporal (incluido que otro DataStore sobre el
+mismo archivo lee lo guardado), y los ViewModels y las pantallas, con un repositorio en memoria. Cada
+lugar que la respeta tiene su golden con los saldos ocultos (`*_saldos_ocultos`, `*_saldo_oculto`).
 
 ---
 

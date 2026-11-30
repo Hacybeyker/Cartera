@@ -29,7 +29,14 @@ class LegacyPresentersTest {
         { BillersPresenter(FakeBillerRepository(), flow, RecordingMarker(), FakeLegacyFeatureFlags(), schedulers) },
         { CustomerCodePresenter(flow, ValidateCustomerCodeUseCase()) },
         { DebtsPresenter(FakeDebtRepository(), flow, RecordingMarker(), schedulers) },
-        { AccountPresenter(LoadPayableAccountsUseCase(FakeAccountRepository()), flow, schedulers) },
+        {
+            AccountPresenter(
+                LoadPayableAccountsUseCase(FakeAccountRepository()),
+                flow,
+                FakeLegacyFeatureFlags(),
+                schedulers
+            )
+        },
         { PinPresenter(FakePaymentRepository(), flow, FakePinPadSeed(), SequenceIdempotencyKeys(), schedulers) },
         { VoucherPresenter(FakePaymentRepository(), flow, RecordingMarker(), schedulers) }
     )

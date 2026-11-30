@@ -23,5 +23,11 @@ class BuildConfigFeatureFlags @Inject constructor(private val sources: Set<@JvmS
         FeatureFlag.CHART_LIVE_PATH -> BuildConfig.CHART_LIVE_PATH
         FeatureFlag.BILLERS_FULL_REBIND -> BuildConfig.BILLERS_FULL_REBIND
         FeatureFlag.DEBTS_MAIN_DECODE -> BuildConfig.DEBTS_MAIN_DECODE
+        FeatureFlag.STORAGE_EAGER_OPEN -> BuildConfig.STORAGE_EAGER_OPEN
+        FeatureFlag.STOCK_DETAIL_STAGED_LOAD -> BuildConfig.STOCK_DETAIL_STAGED_LOAD
+        FeatureFlag.EXCHANGE_DIRECT_START -> BuildConfig.EXCHANGE_DIRECT_START
+        FeatureFlag.SESSION_WATCH_ONE_SHOT -> BuildConfig.SESSION_WATCH_ONE_SHOT
+        FeatureFlag.PORTFOLIO_REUSE_WINDOW -> BuildConfig.PORTFOLIO_REUSE_WINDOW
+        FeatureFlag.ACCOUNT_RESUME_LOAD -> BuildConfig.ACCOUNT_RESUME_LOAD
     }
 }

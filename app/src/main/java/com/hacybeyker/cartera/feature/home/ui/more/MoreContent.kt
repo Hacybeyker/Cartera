@@ -7,17 +7,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -51,6 +54,10 @@ fun MoreContent(
             title = stringResource(R.string.more_security),
             testTag = MoreTestTags.SECURITY,
             onClick = onSecurityClick
+        )
+        HideBalancesItem(
+            hidden = uiState.balancesHidden,
+            onChange = { onAction(MoreAction.BalancesHiddenChanged(it)) }
         )
         MenuItem(
             title = stringResource(R.string.more_legacy),
@@ -122,11 +129,23 @@ private fun HeaderError(error: AppError, onRetry: () -> Unit) {
 }
 
 @Composable
+private fun HideBalancesItem(hidden: Boolean, onChange: (Boolean) -> Unit) {
+    ListItem(
+        headlineContent = { Text(text = stringResource(R.string.more_hide_balances)) },
+        modifier = Modifier
+            .toggleable(value = hidden, role = Role.Switch, onValueChange = onChange)
+            .testTag(MoreTestTags.HIDE_BALANCES),
+        supportingContent = { Text(text = stringResource(R.string.more_hide_balances_body)) },
+        trailingContent = { Switch(checked = hidden, onCheckedChange = null) }
+    )
+}
+
+@Composable
 private fun MenuItem(title: String, testTag: String, onClick: () -> Unit, supporting: String? = null) {
     ListItem(
         headlineContent = { Text(text = title) },
         modifier = Modifier
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .testTag(testTag),
         supportingContent = supporting?.let { { Text(text = it) } }
     )

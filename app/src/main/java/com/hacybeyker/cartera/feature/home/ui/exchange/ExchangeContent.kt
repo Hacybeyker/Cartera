@@ -178,6 +178,7 @@ private fun ExchangeDialogs(uiState: ExchangeUiState, onAction: (ExchangeAction)
                 ExchangeAccountRole.SOURCE -> uiState.sourceAccountId
                 ExchangeAccountRole.DESTINATION -> uiState.destinationAccountId
             },
+            balancesHidden = uiState.balancesHidden,
             onSelect = { onAction(ExchangeAction.AccountSelected(it)) },
             onDismiss = { onAction(ExchangeAction.SheetDismissed) }
         )

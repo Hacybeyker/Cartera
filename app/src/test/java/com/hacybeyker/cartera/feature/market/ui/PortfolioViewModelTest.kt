@@ -2,21 +2,24 @@ package com.hacybeyker.cartera.feature.market.ui
 
 import com.hacybeyker.cartera.core.domain.AppError
 import com.hacybeyker.cartera.core.domain.Money
+import com.hacybeyker.cartera.core.domain.flags.FeatureFlag
 import com.hacybeyker.cartera.core.domain.market.MarketStreamStatus
 import com.hacybeyker.cartera.core.domain.market.ObserveMarketStreamStatusUseCase
 import com.hacybeyker.cartera.core.domain.market.ObserveQuotesUseCase
 import com.hacybeyker.cartera.core.domain.portfolio.GetPortfolioRevisionUseCase
-import com.hacybeyker.cartera.core.domain.portfolio.GetPortfolioUseCase
+import com.hacybeyker.cartera.core.testing.FakeFeatureFlags
 import com.hacybeyker.cartera.core.testing.FakeMarketStream
 import com.hacybeyker.cartera.core.testing.FakePortfolioChanges
 import com.hacybeyker.cartera.core.testing.FakePortfolioRepository
 import com.hacybeyker.cartera.core.testing.MainDispatcherRule
 import com.hacybeyker.cartera.core.testing.TestPortfolio
 import com.hacybeyker.cartera.core.testing.testQuote
+import com.hacybeyker.cartera.feature.market.domain.usecase.LoadPortfolioUseCase
 import com.hacybeyker.cartera.feature.market.ui.portfolio.HoldingItem
 import com.hacybeyker.cartera.feature.market.ui.portfolio.PortfolioAction
 import com.hacybeyker.cartera.feature.market.ui.portfolio.PortfolioUiState
 import com.hacybeyker.cartera.feature.market.ui.portfolio.PortfolioViewModel
+import java.time.Duration
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -38,9 +41,10 @@ class PortfolioViewModelTest {
     private val portfolio = FakePortfolioRepository()
     private val changes = FakePortfolioChanges()
     private val stream = FakeMarketStream()
+    private val flags = FakeFeatureFlags()
 
     private fun viewModel() = PortfolioViewModel(
-        getPortfolio = GetPortfolioUseCase(portfolio),
+        loadPortfolio = LoadPortfolioUseCase(portfolio, flags),
         getPortfolioRevision = GetPortfolioRevisionUseCase(changes),
         observeQuotes = ObserveQuotesUseCase(stream),
         observeStreamStatus = ObserveMarketStreamStatusUseCase(stream)
@@ -195,6 +199,59 @@ class PortfolioViewModelTest {
         runCurrent()
 
         assertEquals(0, stream.activeSubscribers)
+    }
+
+    @Test
+    fun `the load, the retry and the refresh after an order ask without a window`() = runTest {
+        portfolio.error = AppError.Network
+        val viewModel = viewModel()
+        show(viewModel)
+        advanceUntilIdle()
+        portfolio.error = null
+        viewModel.onAction(PortfolioAction.RetryClicked)
+        advanceUntilIdle()
+        changes.notifyChanged()
+        viewModel.onAction(PortfolioAction.Shown)
+        advanceUntilIdle()
+
+        assertEquals(listOf<Duration?>(null, null, null), portfolio.windows)
+    }
+
+    @Test
+    fun `with the reuse window path the screen ends the same and its loads carry the window`() = runTest {
+        val plain = viewModel()
+        show(plain)
+        advanceUntilIdle()
+        flags.enabled += FeatureFlag.PORTFOLIO_REUSE_WINDOW
+
+        val windowed = viewModel()
+        show(windowed)
+        advanceUntilIdle()
+        changes.notifyChanged()
+        windowed.onAction(PortfolioAction.Shown)
+        advanceUntilIdle()
+
+        assertEquals(plain.uiState.value.holdings, windowed.uiState.value.holdings)
+        assertEquals(plain.uiState.value.summary, windowed.uiState.value.summary)
+        assertEquals(2, windowed.uiState.value.contentKey)
+        assertEquals(
+            listOf(null, LoadPortfolioUseCase.REUSE_WINDOW, LoadPortfolioUseCase.REUSE_WINDOW),
+            portfolio.windows
+        )
+    }
+
+    @Test
+    fun `with the reuse window path showing it again without changes does not ask again`() = runTest {
+        flags.enabled += FeatureFlag.PORTFOLIO_REUSE_WINDOW
+        val viewModel = viewModel()
+        show(viewModel)
+        advanceUntilIdle()
+
+        viewModel.onAction(PortfolioAction.Shown)
+        advanceUntilIdle()
+
+        assertEquals(1, portfolio.calls)
+        assertEquals(1, viewModel.uiState.value.contentKey)
     }
 
     @Test

@@ -4,6 +4,8 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.hacybeyker.cartera.feature.home.ui.HomeNavKey
 import com.hacybeyker.cartera.feature.login.ui.LoginNavKey
+import com.hacybeyker.cartera.feature.movements.ui.MovementBreakdownNavKey
+import com.hacybeyker.cartera.feature.movements.ui.MovementDetailNavKey
 import com.hacybeyker.cartera.feature.terms.ui.TermsNavKey
 import com.hacybeyker.cartera.feature.transfer.ui.TransferConfirmNavKey
 import com.hacybeyker.cartera.feature.transfer.ui.TransferFormNavKey
@@ -53,6 +55,40 @@ class BackStacksTest {
         backStack.popTo(HomeNavKey)
 
         assertEquals(listOf<NavKey>(HomeNavKey), backStack.toList())
+    }
+
+    @Test
+    fun `bringing a key to the top stacks it over what was there`() {
+        val backStack = NavBackStack<NavKey>(HomeNavKey, TransferFormNavKey)
+
+        backStack.bringToTop(MovementDetailNavKey("MOV-002-0001"))
+
+        assertEquals(
+            listOf(HomeNavKey, TransferFormNavKey, MovementDetailNavKey("MOV-002-0001")),
+            backStack.toList()
+        )
+    }
+
+    @Test
+    fun `bringing a key that is already in the stack goes back to it instead of repeating it`() {
+        val backStack = NavBackStack<NavKey>(
+            HomeNavKey,
+            MovementDetailNavKey("MOV-002-0001"),
+            MovementBreakdownNavKey("MOV-002-0001")
+        )
+
+        backStack.bringToTop(MovementDetailNavKey("MOV-002-0001"))
+
+        assertEquals(listOf(HomeNavKey, MovementDetailNavKey("MOV-002-0001")), backStack.toList())
+    }
+
+    @Test
+    fun `bringing the key that is already on top changes nothing`() {
+        val backStack = NavBackStack<NavKey>(HomeNavKey, MovementDetailNavKey("MOV-002-0001"))
+
+        backStack.bringToTop(MovementDetailNavKey("MOV-002-0001"))
+
+        assertEquals(listOf(HomeNavKey, MovementDetailNavKey("MOV-002-0001")), backStack.toList())
     }
 
     private val order =

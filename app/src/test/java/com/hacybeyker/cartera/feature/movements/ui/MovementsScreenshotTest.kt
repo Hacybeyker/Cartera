@@ -17,6 +17,8 @@ import com.hacybeyker.cartera.feature.movements.ui.account.AccountMovementsConte
 import com.hacybeyker.cartera.feature.movements.ui.account.AccountMovementsUiState
 import com.hacybeyker.cartera.feature.movements.ui.breakdown.MovementBreakdownContent
 import com.hacybeyker.cartera.feature.movements.ui.detail.MovementDetailContent
+import com.hacybeyker.cartera.feature.movements.ui.detail.MovementDetailMessage
+import com.hacybeyker.cartera.feature.movements.ui.detail.MovementDetailUiState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,6 +46,36 @@ class MovementsScreenshotTest {
     }
 
     @Test
+    fun accountMovementsAtLargeFont() = compose.captureLightAndDark("cuenta_movimientos_fuente_200", fontScale = 2f) {
+        AccountMovementsContent(
+            uiState = AccountMovementsUiState(
+                account = previewAccounts[1],
+                list = MovementListUiState(isLoading = false, movements = PagedList(previewMovements, nextCursor = "x"))
+            ),
+            onAction = {},
+            onBack = {},
+            onMovementClick = {}
+        )
+    }
+
+    @Test
+    fun accountMovementsWithHiddenBalance() = compose.captureLightAndDark("cuenta_movimientos_saldo_oculto") {
+        AccountMovementsContent(
+            uiState = AccountMovementsUiState(
+                account = previewAccounts[1],
+                list = MovementListUiState(
+                    isLoading = false,
+                    movements = PagedList(previewMovements, nextCursor = "x")
+                ),
+                balancesHidden = true
+            ),
+            onAction = {},
+            onBack = {},
+            onMovementClick = {}
+        )
+    }
+
+    @Test
     fun accountLoading() = compose.captureLightAndDark("cuenta_cargando") {
         AccountMovementsContent(uiState = AccountMovementsUiState(), onAction = {}, onBack = {}, onMovementClick = {})
     }
@@ -61,7 +93,20 @@ class MovementsScreenshotTest {
     @Test
     fun detail() = compose.captureLightAndDark("movimiento_detalle") {
         MovementDetailContent(
-            uiState = LoadUiState(isLoading = false, content = sampleDetail),
+            uiState = MovementDetailUiState(detail = LoadUiState(isLoading = false, content = sampleDetail)),
+            onAction = {},
+            onBack = {},
+            onBreakdownClick = {}
+        )
+    }
+
+    @Test
+    fun detailWithMessage() = compose.captureLightAndDark("movimiento_detalle_aviso") {
+        MovementDetailContent(
+            uiState = MovementDetailUiState(
+                detail = LoadUiState(isLoading = false, content = sampleDetail),
+                userMessage = MovementDetailMessage.OPERATION_NUMBER_COPIED
+            ),
             onAction = {},
             onBack = {},
             onBreakdownClick = {}
@@ -71,7 +116,7 @@ class MovementsScreenshotTest {
     @Test
     fun detailError() = compose.captureLightAndDark("movimiento_error") {
         MovementDetailContent(
-            uiState = LoadUiState<MovementDetail>(isLoading = false, error = AppError.Network),
+            uiState = MovementDetailUiState(detail = LoadUiState(isLoading = false, error = AppError.Network)),
             onAction = {},
             onBack = {},
             onBreakdownClick = {}

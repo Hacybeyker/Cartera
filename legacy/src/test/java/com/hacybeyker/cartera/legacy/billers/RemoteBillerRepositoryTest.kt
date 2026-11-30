@@ -7,6 +7,7 @@ import com.hacybeyker.cartera.legacy.core.data.LegacyJson
 import com.hacybeyker.cartera.legacy.core.di.LegacyNetworkModule
 import com.hacybeyker.cartera.legacy.core.domain.LegacyError
 import com.hacybeyker.cartera.legacy.core.domain.LegacyException
+import com.hacybeyker.cartera.legacy.core.domain.SessionNotices
 import com.hacybeyker.cartera.legacy.integration.LegacyApiConfig
 import com.hacybeyker.cartera.legacy.integration.LegacyHttpClient
 import com.hacybeyker.cartera.legacy.testing.RecordingSessionExpiry
@@ -35,7 +36,7 @@ class RemoteBillerRepositoryTest {
         )
         repository = RemoteBillerRepository(
             LegacyNetworkModule.provideBillersApi(retrofit),
-            LegacyApiCaller(LegacyJson.instance, expiry)
+            LegacyApiCaller(LegacyJson.instance, expiry, SessionNotices())
         )
     }
 

@@ -121,4 +121,23 @@ class LegacyBridgeTest {
         assertFalse(legacy.billersFullRebind())
         assertTrue(legacy.debtsMainDecode())
     }
+
+    @Test
+    fun `the session watch and account load flags of the module follow the client flags, each on its own`() {
+        val client = FakeFeatureFlags()
+        val legacy = ClientFlagsLegacyFeatureFlags(client)
+        assertFalse(legacy.sessionWatchOneShot())
+        assertFalse(legacy.accountResumeLoad())
+
+        client.enabled += FeatureFlag.SESSION_WATCH_ONE_SHOT
+        assertTrue(legacy.sessionWatchOneShot())
+        assertFalse(legacy.accountResumeLoad())
+
+        client.enabled += FeatureFlag.ACCOUNT_RESUME_LOAD
+        client.enabled -= FeatureFlag.SESSION_WATCH_ONE_SHOT
+        assertFalse(legacy.sessionWatchOneShot())
+        assertTrue(legacy.accountResumeLoad())
+        assertFalse(legacy.billersFullRebind())
+        assertFalse(legacy.debtsMainDecode())
+    }
 }

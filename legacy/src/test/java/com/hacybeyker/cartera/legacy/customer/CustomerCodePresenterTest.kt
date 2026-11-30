@@ -43,6 +43,29 @@ class CustomerCodePresenterTest {
     }
 
     @Test
+    fun `the separators of a code copied from the bill do not count`() {
+        presenter.attach(view)
+        presenter.onCodeChanged("100-200")
+
+        presenter.onContinue()
+
+        assertEquals("100200", flow.customerCode)
+        assertEquals(listOf("showDebts"), view.events)
+        assertEquals("100-200", view.last.code)
+    }
+
+    @Test
+    fun `a code made only of separators is empty`() {
+        presenter.attach(view)
+        presenter.onCodeChanged(" - ")
+
+        presenter.onContinue()
+
+        assertEquals(CodeProblem.EMPTY, view.last.problem)
+        assertNull(flow.customerCode)
+    }
+
+    @Test
     fun `an empty code asks for it under the field and does not navigate`() {
         presenter.attach(view)
 

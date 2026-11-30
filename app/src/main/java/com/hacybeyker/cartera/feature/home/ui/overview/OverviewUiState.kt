@@ -9,6 +9,8 @@ data class OverviewUiState(
     val error: AppError? = null,
     val firstName: String? = null,
     val accounts: List<Account> = emptyList(),
+    /** La preferencia "ocultar saldos": cambia cómo se pintan los saldos, sin volver a pedir las cuentas. */
+    val balancesHidden: Boolean = false,
     /** Sube con cada carga o refresco correcto: es la clave de la marca `inicio_cuentas`. */
     val contentVersion: Int = 0
 ) {

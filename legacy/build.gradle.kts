@@ -42,6 +42,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.cartera.kit)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
     implementation(libs.androidx.constraintlayout)

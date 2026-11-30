@@ -47,7 +47,7 @@ internal class TestPresenters(
 
     override fun debts() = DebtsPresenter(debts, flow, marker, schedulers).also(onDebtsPresenter)
 
-    override fun account() = AccountPresenter(LoadPayableAccountsUseCase(accounts), flow, schedulers)
+    override fun account() = AccountPresenter(LoadPayableAccountsUseCase(accounts), flow, flags, schedulers)
         .also(onAccountPresenter)
 
     override fun pin() = PinPresenter(payments, flow, padSeed, idempotencyKeys, schedulers).also(onPinPresenter)

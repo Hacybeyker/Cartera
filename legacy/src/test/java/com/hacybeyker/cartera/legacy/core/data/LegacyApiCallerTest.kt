@@ -6,6 +6,7 @@ import com.hacybeyker.cartera.legacy.core.domain.FieldError
 import com.hacybeyker.cartera.legacy.core.domain.LegacyError
 import com.hacybeyker.cartera.legacy.core.domain.LegacyException
 import com.hacybeyker.cartera.legacy.core.domain.ProblemCode
+import com.hacybeyker.cartera.legacy.core.domain.SessionNotices
 import com.hacybeyker.cartera.legacy.integration.LegacyApiConfig
 import com.hacybeyker.cartera.legacy.integration.LegacyHttpClient
 import com.hacybeyker.cartera.legacy.testing.RecordingSessionExpiry
@@ -23,7 +24,8 @@ import org.junit.Test
 class LegacyApiCallerTest {
     private val server = MockWebServer()
     private val expiry = RecordingSessionExpiry()
-    private val caller = LegacyApiCaller(LegacyJson.instance, expiry)
+    private val notices = SessionNotices()
+    private val caller = LegacyApiCaller(LegacyJson.instance, expiry, notices)
     private lateinit var api: BillersApi
 
     @Before
@@ -105,6 +107,34 @@ class LegacyApiCallerTest {
         call()
 
         assertEquals(0, expiry.calls)
+    }
+
+    @Test
+    fun `a 401 also reaches the screens of the module, once for each`() {
+        var noticed = 0
+        notices.add { noticed++ }
+        enqueue(401, problem("SESSION_EXPIRED", 401))
+        enqueue(401, "")
+
+        call()
+        assertEquals(1, noticed)
+        call()
+
+        assertEquals(2, noticed)
+        assertEquals(2, expiry.calls)
+    }
+
+    @Test
+    fun `other failures and a success tell the screens of the module nothing`() {
+        var noticed = 0
+        notices.add { noticed++ }
+        enqueue(500, problem("INTERNAL_ERROR", 500))
+        enqueue(404, problem("CUSTOMER_NOT_FOUND", 404))
+        enqueue(200, """{"items":[]}""")
+
+        repeat(3) { call() }
+
+        assertEquals(0, noticed)
     }
 
     @Test

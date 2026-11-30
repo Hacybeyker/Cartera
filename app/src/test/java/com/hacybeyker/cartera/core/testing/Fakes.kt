@@ -5,8 +5,8 @@ import com.hacybeyker.cartera.core.domain.Outcome
 import com.hacybeyker.cartera.core.domain.config.AppConfig
 import com.hacybeyker.cartera.core.domain.config.AppConfigRepository
 import com.hacybeyker.cartera.core.domain.firstrun.FirstRunRepository
-import com.hacybeyker.cartera.core.domain.idempotency.IdempotencyKeyFactory
 import com.hacybeyker.cartera.core.domain.session.SessionRepository
+import com.hacybeyker.cartera.kit.idempotency.IdempotencyKeyFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 

@@ -1,5 +1,6 @@
 package com.hacybeyker.cartera.core.data.market
 
+import app.cash.turbine.test
 import com.hacybeyker.cartera.core.data.network.AccessTokenUpdates
 import com.hacybeyker.cartera.core.data.network.CarteraHttpClient
 import com.hacybeyker.cartera.core.domain.market.MarketStreamStatus
@@ -136,6 +137,63 @@ class WebSocketMarketStreamTest {
 
         assertEquals(MarketStreamStatus.CONNECTED, stream.status.value)
         assertEquals(listOf(sent("subscribe", listOf("ANDM", "QORI"))), factory.last.sentMessages())
+    }
+
+    @Test
+    fun `the status goes through every step of a drop and a reconnection`() = runTest {
+        val stream = stream()
+
+        stream.status.test {
+            assertEquals(MarketStreamStatus.IDLE, awaitItem())
+
+            val quotes = collect(stream.quotes(setOf("ANDM")))
+            assertEquals(MarketStreamStatus.CONNECTING, awaitItem())
+
+            factory.last.open()
+            runCurrent()
+            assertEquals(MarketStreamStatus.CONNECTED, awaitItem())
+
+            factory.last.fail(EOFException())
+            runCurrent()
+            assertEquals(MarketStreamStatus.RECONNECTING, awaitItem())
+
+            factory.last.open()
+            runCurrent()
+            assertEquals(MarketStreamStatus.CONNECTED, awaitItem())
+
+            quotes.job.cancel()
+            advanceTimeBy(WebSocketMarketStream.GRACE_MILLIS + 1)
+            assertEquals(MarketStreamStatus.IDLE, awaitItem())
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `the prices of a symbol arrive in order and go on after a reconnection`() = runTest {
+        val stream = stream()
+
+        stream.quotes(setOf("ANDM")).test {
+            runCurrent()
+            factory.last.open()
+            factory.last.message(quoteJson("ANDM", "42.10"))
+            runCurrent()
+            assertEquals("42.10", awaitItem().last.toPlainString())
+
+            factory.last.message(quoteJson("QORI", "115.20"))
+            factory.last.message(quoteJson("ANDM", "42.20"))
+            runCurrent()
+            assertEquals("42.20", awaitItem().last.toPlainString())
+
+            factory.last.fail(EOFException())
+            runCurrent()
+            expectNoEvents()
+
+            factory.last.open()
+            factory.last.message(quoteJson("ANDM", "42.35"))
+            runCurrent()
+            assertEquals("42.35", awaitItem().last.toPlainString())
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

@@ -3,6 +3,8 @@ package com.hacybeyker.cartera.feature.home.ui.more
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hacybeyker.cartera.core.domain.Outcome
+import com.hacybeyker.cartera.core.domain.preferences.ObserveBalancesHiddenUseCase
+import com.hacybeyker.cartera.core.domain.preferences.SetBalancesHiddenUseCase
 import com.hacybeyker.cartera.feature.home.domain.usecase.GetProfileUseCase
 import com.hacybeyker.cartera.feature.home.domain.usecase.LogOutUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,8 +16,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class MoreViewModel @Inject constructor(private val getProfile: GetProfileUseCase, private val logOut: LogOutUseCase) :
-    ViewModel() {
+class MoreViewModel @Inject constructor(
+    private val getProfile: GetProfileUseCase,
+    private val logOut: LogOutUseCase,
+    private val observeBalancesHidden: ObserveBalancesHiddenUseCase,
+    private val setBalancesHidden: SetBalancesHiddenUseCase
+) : ViewModel() {
 
     private val state = MutableStateFlow(MoreUiState())
     val uiState: StateFlow<MoreUiState> = state.asStateFlow()
@@ -23,6 +29,9 @@ class MoreViewModel @Inject constructor(private val getProfile: GetProfileUseCas
     private var versionTaps = 0
 
     init {
+        viewModelScope.launch {
+            observeBalancesHidden().collect { hidden -> state.update { it.copy(balancesHidden = hidden) } }
+        }
         load()
     }
 
@@ -37,6 +46,8 @@ class MoreViewModel @Inject constructor(private val getProfile: GetProfileUseCas
             }
             MoreAction.VersionTapped -> onVersionTapped()
             MoreAction.HiddenScreenOpened -> state.update { it.copy(isHiddenScreenRequested = false) }
+            // El interruptor no se mueve aquí: refleja lo guardado, que llega por la preferencia observada.
+            is MoreAction.BalancesHiddenChanged -> viewModelScope.launch { setBalancesHidden(action.hidden) }
         }
     }
 

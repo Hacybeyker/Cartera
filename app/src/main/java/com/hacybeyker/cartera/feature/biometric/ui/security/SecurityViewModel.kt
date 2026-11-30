@@ -9,6 +9,7 @@ import com.hacybeyker.cartera.feature.biometric.domain.usecase.DisableBiometricL
 import com.hacybeyker.cartera.feature.biometric.domain.usecase.EnableBiometricLoginUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +26,9 @@ class SecurityViewModel @Inject constructor(
     private val state = MutableStateFlow(SecurityUiState())
     val uiState: StateFlow<SecurityUiState> = state.asStateFlow()
 
+    private var statusCheck: Job? = null
+    private var hasBeenShown = false
+
     init {
         viewModelScope.launch { refreshStatus() }
     }
@@ -36,12 +40,27 @@ class SecurityViewModel @Inject constructor(
             }
             SecurityAction.RetryClicked -> state.value.failedChange?.let(::change)
             SecurityAction.ErrorDismissed -> state.update { it.copy(dialogError = null, failedChange = null) }
+            SecurityAction.ScreenResumed -> checkStatusAgain()
         }
+    }
+
+    private fun checkStatusAgain() {
+        // El primer aviso llega al mostrarse la pantalla: el estado ya lo trae la carga inicial.
+        if (!hasBeenShown) {
+            hasBeenShown = true
+            return
+        }
+        val current = state.value
+        if (current.isLoading || current.isWorking) return
+        statusCheck?.cancel()
+        statusCheck = viewModelScope.launch { refreshStatus() }
     }
 
     private fun change(change: SecurityChange) {
         val current = state.value
         if (current.isLoading || current.isWorking) return
+        // Una lectura en curso respondería con el estado de antes del cambio.
+        statusCheck?.cancel()
         state.update { it.copy(isWorking = true, dialogError = null, failedChange = null) }
         viewModelScope.launch {
             when (change) {

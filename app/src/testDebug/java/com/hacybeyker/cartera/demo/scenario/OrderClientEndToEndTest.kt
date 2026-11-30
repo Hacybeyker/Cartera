@@ -72,7 +72,9 @@ class OrderClientEndToEndTest {
     private lateinit var marketApi: MarketApi
 
     private val accounts by lazy { RemoteAccountRepository(api, caller, accountChanges, tokens) }
-    private val portfolio by lazy { RemotePortfolioRepository(marketApi, caller, portfolioChanges, tokens) }
+    private val portfolio by lazy {
+        RemotePortfolioRepository(marketApi, caller, portfolioChanges, tokens, MutableClock())
+    }
     private val market by lazy { RemoteMarketRepository(marketApi, caller) }
     private val loadForm by lazy { LoadOrderFormUseCase(accounts, portfolio) }
     private val validate = ValidateOrderUseCase(SequentialKeys())

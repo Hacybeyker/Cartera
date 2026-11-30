@@ -36,6 +36,28 @@ class PaymentFlowTest {
     }
 
     @Test
+    fun `the balances are shown unless the host says otherwise when it starts the flow`() {
+        assertTrue(flow.balancesVisible)
+
+        flow.start()
+        assertTrue(flow.balancesVisible)
+
+        flow.start(balancesVisible = false)
+        assertFalse(flow.balancesVisible)
+    }
+
+    @Test
+    fun `what the host decided about the balances outlives every choice of the flow`() {
+        flow.start(balancesVisible = false)
+
+        fillAll()
+        flow.chooseBiller(Samples.agua)
+        flow.completePayment(Samples.payment)
+
+        assertFalse(flow.balancesVisible)
+    }
+
+    @Test
     fun `each choice is kept and the total is the sum of the chosen debts`() {
         fillAll()
 

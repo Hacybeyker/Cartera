@@ -9,6 +9,7 @@ import com.hacybeyker.cartera.core.domain.market.ObserveMarketStreamStatusUseCas
 import com.hacybeyker.cartera.core.domain.market.ObserveQuotesUseCase
 import com.hacybeyker.cartera.core.domain.market.OrderSide
 import com.hacybeyker.cartera.core.domain.market.Quote
+import com.hacybeyker.cartera.core.domain.preferences.ObserveBalancesHiddenUseCase
 import com.hacybeyker.cartera.feature.order.domain.model.OrderDraft
 import com.hacybeyker.cartera.feature.order.domain.model.OrderField
 import com.hacybeyker.cartera.feature.order.domain.model.OrderFormData
@@ -38,7 +39,8 @@ class OrderFormViewModel @AssistedInject constructor(
     private val loadOrderForm: LoadOrderFormUseCase,
     private val validateOrder: ValidateOrderUseCase,
     private val observeQuotes: ObserveQuotesUseCase,
-    private val observeStreamStatus: ObserveMarketStreamStatusUseCase
+    private val observeStreamStatus: ObserveMarketStreamStatusUseCase,
+    private val observeBalancesHidden: ObserveBalancesHiddenUseCase
 ) : ViewModel() {
 
     private val state = MutableStateFlow(OrderFormUiState(symbol = symbol, side = side))
@@ -50,6 +52,7 @@ class OrderFormViewModel @AssistedInject constructor(
                 state.update { it.copy(isReconnecting = status == MarketStreamStatus.RECONNECTING) }
             }
         }
+        launch { observeBalancesHidden().collect { hidden -> state.update { it.copy(balancesHidden = hidden) } } }
         state.collect { send(it) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), state.value)
 

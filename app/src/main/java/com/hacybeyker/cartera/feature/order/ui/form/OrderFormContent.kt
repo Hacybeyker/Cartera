@@ -204,6 +204,7 @@ private fun OrderFormDialogs(uiState: OrderFormUiState, onAction: (OrderFormActi
         AccountsSheet(
             accounts = uiState.accounts,
             selectedAccountId = uiState.accountId,
+            balancesHidden = uiState.balancesHidden,
             onSelect = { onAction(OrderFormAction.AccountSelected(it)) },
             onDismiss = { onAction(OrderFormAction.AccountSheetDismissed) }
         )

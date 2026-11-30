@@ -128,6 +128,42 @@ class RecreationStateTest {
     }
 
     @Test
+    fun `the account keeps the balances hidden after the activity is recreated, without asking again`() {
+        presenters.flow.start(balancesVisible = false)
+        presenters.flow.chooseDebts("Ana Torres", Samples.luzDebts.debts)
+        val controller = launchScreen(presenters) { AccountFragment() }
+        controller.get().findViewById<RadioGroup>(R.id.legacy_cuenta_grupo).getChildAt(1).performClick()
+        idle()
+
+        val activity = controller.recreated()
+
+        assertEquals(
+            listOf("Cuenta Sueldo\n****4821 · Disponible ••••", "Cuenta Gastos\n****9034 · Disponible ••••"),
+            activity.radios().map { it.text.toString() }
+        )
+        assertEquals(listOf(false, true), activity.radios().map { it.isChecked })
+        assertEquals(1, presenters.accounts.requests)
+    }
+
+    @Test
+    fun `with the resume load path the account keeps the chosen radio after the activity is recreated`() {
+        presenters.flags.accountResumeLoad = true
+        presenters.flow.chooseDebts("Ana Torres", Samples.luzDebts.debts)
+        var built = 0
+        presenters.onAccountPresenter = { built++ }
+        val controller = launchScreen(presenters) { AccountFragment() }
+        controller.get().findViewById<RadioGroup>(R.id.legacy_cuenta_grupo).getChildAt(1).performClick()
+        idle()
+
+        val activity = controller.recreated()
+
+        assertEquals(listOf(false, true), activity.radios().map { it.isChecked })
+        assertTrue(activity.findViewById<Button>(R.id.legacy_cuenta_continuar).isEnabled)
+        assertEquals(1, built)
+        assertEquals(3, presenters.accounts.requests)
+    }
+
+    @Test
     fun `the account keeps the insufficient funds notice after the activity is recreated`() {
         presenters.flow.chooseDebts("Ana Torres", Samples.luzDebts.debts)
         presenters.accounts.respond = { Single.just(listOf(Samples.poca, Samples.sueldo)) }

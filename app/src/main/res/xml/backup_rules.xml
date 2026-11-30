@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- El deviceToken cifrado no sirve en otro dispositivo (su clave no sale del Keystore): no se respalda. -->
+<!--
+  El deviceToken cifrado no sirve en otro dispositivo (su clave no sale del Keystore): no se respalda.
+  La base local es una caché de datos públicos de mercado que se vuelve a pedir: respaldarla solo traería datos vencidos.
+  Las preferencias de pantalla (files/datastore/cartera_preferences.preferences_pb) no son sensibles y sí se respaldan.
+-->
 <full-backup-content>
   <exclude domain="sharedpref" path="cartera_biometric.xml" />
+  <exclude domain="database" path="cartera.db" />
 </full-backup-content>

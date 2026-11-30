@@ -5,4 +5,8 @@ interface LegacyFeatureFlags {
     fun billersFullRebind(): Boolean
 
     fun debtsMainDecode(): Boolean
+
+    fun sessionWatchOneShot(): Boolean
+
+    fun accountResumeLoad(): Boolean
 }

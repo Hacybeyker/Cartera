@@ -16,6 +16,8 @@
 - Documento de alcance de la fase 1 (`docs/ALCANCE-FASE-1.md`).
 - Documento de alcance de la fase 2 (`docs/ALCANCE-FASE-2.md`).
 - Documento de alcance de la fase 3 (`docs/ALCANCE-FASE-3.md`).
+- Documento de alcance de la fase 4 (`docs/ALCANCE-FASE-4.md`).
+- Documento de alcance de la fase 5 (`docs/ALCANCE-FASE-5.md`).
 - Licencia MIT.
 - Contrato de la API en OpenAPI 3.1 (`api/openapi.yaml`), con errores RFC 9457 y la regla de transferencia.
 - Fixtures de la usuaria de prueba, sus tres cuentas y sus movimientos, con un generador de semilla fija (`api/tools/`).
@@ -94,8 +96,35 @@
 - Lint de los contratos con Spectral (`.spectral.yaml`, `spectral:oas` y `spectral:asyncapi`, cero problemas) en un job `contract` del CI, independiente de los demás.
 - Tests de contrato en la JVM (`demo/contract/`, con `openapi-request-validator-core` 3.0.0, solo en tests): validan las respuestas del backend embebido y los ejemplos contra los esquemas de `openapi.yaml`, incluida la constancia `text/html`, y los campos que el esquema no declara.
 - Propiedad de Gradle `cartera.baseUrl`: cambia `BASE_URL` solo en debug (la URL debe terminar en `/`, o el build falla) para correr la app contra un mock del contrato desde el emulador (`http://10.0.2.2:4010/`).
+- Unidad `cartera-kit` (`kit/`): una librería de Kotlin puro con su propio build de Gradle, su versión y su changelog, publicada como `com.hacybeyker.cartera:cartera-kit` 1.0.0 en `maven-repo/`, un repositorio Maven de archivos versionado en el repo. Se verifica con `./gradlew -p kit check` y se publica con `./gradlew -p kit publish`.
+- `local-modules.properties`: con `cartera-kit=true` el build toma `kit/` en fuente en vez del artefacto publicado; se versiona en `false`.
+- Detalle de movimiento: **Copiar** junto al n.º de operación, que lo deja en el portapapeles y muestra unos segundos el aviso "Número de operación copiado" al pie de la pantalla.
+- Botón **Volver arriba** en las listas de movimientos (Inicio y cada cuenta): aparece cuando la primera fila ya no se ve y lleva la lista al inicio.
+- Accesibilidad: las filas que se tocan en las listas (movimientos, cuentas, opciones de Más, acciones, Mi portafolio y tenencias) se anuncian como un botón, y el resumen de Mi portafolio se lee de una vez.
+- Goldens de Inicio y de las listas de movimientos con la fuente del sistema al 200 %.
+- Servicios clásicos acepta el código de cliente con los espacios, guiones y puntos con que viene en el recibo: se quitan antes de validarlo y de enviarlo. La regla vive en una clase Java de `:legacy` (`CustomerCodeNormalizer`), la primera del proyecto.
+- `suspendRunCatching` (`core/common/`), el `runCatching` del código `suspend` que deja pasar la cancelación.
+- Tests de secuencia con Turbine sobre el canal en vivo: el estado al caer y reconectar, y los precios de un símbolo antes y después de la reconexión.
+- Enlace `cartera://movements/<id>`: abre el Detalle de ese movimiento sobre Home. Sin sesión espera a que termine la entrada (login y, si tocan, Términos, Onboarding y la oferta de huella); con la app en Home o más adentro se apila en el momento. Se abre una sola vez, y cerrar sesión descarta el que esperaba.
+- Detalle de acción: el historial de los rangos 1S, 1M y 1A se guarda en el dispositivo y se vuelve a pedir cuando vence (1S, una hora; 1M, seis horas; 1A, veinticuatro horas). Mientras vale, volver a ese rango dibuja el gráfico al instante y sin red; vencido, se ve lo guardado mientras llega lo nuevo, y si la petición falla se queda lo guardado. 1D se pide siempre.
+- Base local con Room 3 (`cartera.db`): esquema versionado en `app/schemas/`, migraciones explícitas con su test y fuera de los respaldos del dispositivo. Guarda solo datos públicos de mercado.
+- Más: interruptor **Ocultar saldos**, apagado por defecto. Con él encendido, el saldo de cada cuenta se reemplaza por una máscara en Inicio, en la cabecera de Movimientos de cuenta, en el selector de cuentas (Cambio y órdenes) y en Cuenta y resumen de Servicios clásicos; los montos de los movimientos no cambian. Se guarda en el dispositivo y sigue como se dejó al cerrar la app o la sesión.
+- Preferencias con DataStore Preferences 1.3.0 (`cartera_preferences`), para "Ocultar saldos". Lo que ya se guardaba en SharedPreferences sigue ahí.
+- Interruptores del cliente `storage_eager_open` (camino de apertura del almacenamiento local al abrir la app), `stock_detail_staged_load` (camino de carga del Detalle de acción) y `exchange_direct_start` (camino de inicio del cambio de divisas, al tocar Continuar en Cambio), apagados al inicio y con el mismo nombre en BuildConfig, en el escenario, adb, launchApp y la pantalla Escenario. Los dos caminos de cada uno piden lo mismo y terminan en la misma pantalla. El primero se lee una vez, al abrir la app; los otros dos, en cada uso. Release no los puede encender.
+- Interruptores del cliente `session_watch_one_shot` (camino de escucha del aviso de sesión expirada en Servicios clásicos), `portfolio_reuse_window` (camino de carga de Mi portafolio) y `account_resume_load` (camino de carga de Cuenta y resumen, en Servicios clásicos), apagados al inicio y con el mismo nombre en BuildConfig, en el escenario, adb, launchApp y la pantalla Escenario. Con cualquiera de sus dos caminos cada pantalla termina igual. Se leen al usarse: al abrir Servicios clásicos, en cada carga de Mi portafolio y cada vez que Cuenta y resumen queda a la vista. Release no los puede encender.
 
 ### Changed
+- La fábrica de `Idempotency-Key` deja de estar copiada en `app` y en `:legacy` y pasa a `cartera-kit`: los dos módulos consumen el artefacto con la versión fijada en `gradle/libs.versions.toml` (`carteraKit`).
+- Dependabot ignora `com.hacybeyker.cartera:cartera-kit`, que no está en ningún repositorio público.
+- `LegacyContract` recibe una entrada, `LegacyInput(balancesVisible)`: quien abre Servicios clásicos le dice si el módulo muestra los saldos de las cuentas.
+- Servicios clásicos se cierra en cuanto una de sus peticiones recibe un 401, también si la pantalla que la hizo ya no está a la vista; antes, ese cierre esperaba a que la persona volviera a esa pantalla o a la petición siguiente.
+- Más suma la fila "Ocultar saldos" entre Seguridad y Servicios clásicos.
+- Las herramientas de demo se declaran en el manifest de cada variante (`app/src/debug/` y `app/src/demo/`) en vez de en uno compartido en `demoTools`; el permiso `ACCESS_LOCAL_NETWORK` queda solo en debug.
+- `AGENTS.md` deja de prohibir que un agente ejecute la app o haga commits, y marca `docs/ALCANCE-*` como lectura vedada para quien investiga la app sin conocer sus casos sembrados.
+- Con la fuente del sistema al 150 % o más, la fila de un movimiento muestra el monto debajo de la fecha y la descripción en hasta tres líneas, en vez de recortarla a una palabra y partir la fecha.
+- Seguridad vuelve a leer si el dispositivo tiene huella cada vez que la app regresa a primer plano: tras registrar o quitar una huella en Ajustes, el interruptor ya refleja el cambio sin salir de la pantalla.
+- El baúl del `deviceToken` (`KeystoreDeviceTokenVault`) decide en un solo lugar qué fallo borra lo guardado: solo uno criptográfico; cualquier otro sigue su camino, como antes.
+- `MainActivity` pasa a `singleTop`: un enlace que llega con la app abierta lo recibe la pantalla que ya está, en vez de abrir otra.
 - El desglose usa un Crossfade entre sus estados (carga, error y contenido).
 - Inicio y Movimientos vuelven a pedir sus datos al mostrarse solo si una transferencia los cambió; Inicio refresca solo las cuentas.
 - El tab Mercado deja de ser "Próximamente"; tocar una acción o Mi portafolio lleva al Detalle de acción y a Mi portafolio.
@@ -137,7 +166,9 @@
 
 ### Security
 - Configuración de seguridad de red: sin tráfico en claro, salvo hacia `127.0.0.1` en debug y demo, y hacia `10.0.2.2` (la máquina anfitriona desde el emulador) solo en debug.
+- Los enlaces de entrada se validan antes de navegar: solo vale la forma exacta `cartera://movements/<id de movimiento>`, sin query, fragmento ni segmentos de más. Cualquier otro enlace se descarta sin avisar, y ninguno salta el login.
 - El `deviceToken` cifrado del ingreso con huella queda fuera de los backups y de la transferencia entre dispositivos; el token de sesión sigue solo en memoria y cerrar sesión no borra el `deviceToken`.
+- La preferencia "Ocultar saldos" no es un dato sensible: se guarda sin cifrar y entra en los backups y en la transferencia entre dispositivos.
 
 ---
 

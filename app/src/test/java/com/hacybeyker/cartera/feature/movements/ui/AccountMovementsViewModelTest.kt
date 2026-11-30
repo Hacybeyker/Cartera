@@ -2,7 +2,9 @@ package com.hacybeyker.cartera.feature.movements.ui
 
 import com.hacybeyker.cartera.core.domain.AppError
 import com.hacybeyker.cartera.core.domain.movement.GetMovementsPageUseCase
+import com.hacybeyker.cartera.core.domain.preferences.ObserveBalancesHiddenUseCase
 import com.hacybeyker.cartera.core.testing.FakeAccountRepository
+import com.hacybeyker.cartera.core.testing.FakeDisplayPreferencesRepository
 import com.hacybeyker.cartera.core.testing.FakeMovementRepository
 import com.hacybeyker.cartera.core.testing.MainDispatcherRule
 import com.hacybeyker.cartera.core.testing.TestAccounts
@@ -15,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -27,10 +30,13 @@ class AccountMovementsViewModelTest {
         movements = (1..25).map { testMovement(it, "ACC-002") } + (1..5).map { testMovement(it, "ACC-001") }
     )
 
+    private var preferences = FakeDisplayPreferencesRepository()
+
     private fun viewModel(accountId: String = "ACC-002") = AccountMovementsViewModel(
         accountId = accountId,
         loadAccountMovements = LoadAccountMovementsUseCase(accounts, movements),
-        getMovementsPage = GetMovementsPageUseCase(movements)
+        getMovementsPage = GetMovementsPageUseCase(movements),
+        observeBalancesHidden = ObserveBalancesHiddenUseCase(preferences)
     )
 
     @Test
@@ -87,5 +93,50 @@ class AccountMovementsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(AppError.NotFound, viewModel.uiState.value.list.error)
+    }
+
+    @Test
+    fun `the header balance follows the preference without asking for the account or its movements again`() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.balancesHidden)
+
+        preferences.setBalancesHidden(true)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.balancesHidden)
+        assertEquals(TestAccounts[1], state.account)
+        assertEquals(1, state.list.contentKey)
+        assertEquals(listOf<String?>(null), movements.requestedCursors)
+    }
+
+    @Test
+    fun `a preference saved as hidden applies to the first header shown`() = runTest {
+        preferences = FakeDisplayPreferencesRepository(initial = true)
+
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.balancesHidden)
+        assertEquals(1, viewModel.uiState.value.list.contentKey)
+    }
+
+    @Test
+    fun `while the preference has not been read the balance stays hidden, and the account loads as always`() = runTest {
+        preferences = FakeDisplayPreferencesRepository(initial = null)
+
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.balancesHidden)
+        assertEquals(TestAccounts[1], viewModel.uiState.value.account)
+        assertEquals(1, viewModel.uiState.value.list.contentKey)
+
+        preferences.setBalancesHidden(false)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.balancesHidden)
+        assertEquals(listOf<String?>(null), movements.requestedCursors)
     }
 }

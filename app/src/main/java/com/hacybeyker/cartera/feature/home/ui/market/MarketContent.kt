@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.hacybeyker.cartera.R
@@ -81,7 +82,7 @@ private fun PortfolioCard(header: PortfolioHeader, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(MaterialTheme.spacing.screen)
             .testTag(MarketTestTags.PORTFOLIO),
         verticalAlignment = Alignment.CenterVertically
@@ -144,7 +145,7 @@ private fun StockRowBody(stock: StockItem, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = MaterialTheme.spacing.screen, vertical = MaterialTheme.spacing.md)
             .testTag(MarketTestTags.stock(stock.symbol)),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),

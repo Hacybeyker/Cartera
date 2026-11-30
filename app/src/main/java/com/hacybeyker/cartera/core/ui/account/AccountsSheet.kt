@@ -33,13 +33,15 @@ import kotlinx.coroutines.launch
 /**
  * Selector de cuenta en un bottom sheet: alias, número enmascarado y saldo disponible de cada una. Quien lo usa decide
  * qué cuentas se ofrecen (por ejemplo, solo las de una moneda) y lo saca de la composición en [onDismiss]; elegir una
- * cierra el sheet con su animación y después avisa con [onSelect].
+ * cierra el sheet con su animación y después avisa con [onSelect]. [balancesHidden] es la preferencia "ocultar saldos",
+ * que entrega el ViewModel de quien lo usa.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountsSheet(
     accounts: List<Account>,
     selectedAccountId: String?,
+    balancesHidden: Boolean,
     onSelect: (accountId: String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -73,6 +75,7 @@ fun AccountsSheet(
                     AccountOption(
                         account = account,
                         selected = account.id == selectedAccountId,
+                        balancesHidden = balancesHidden,
                         onSelect = {
                             scope.launch { sheetState.hide() }.invokeOnCompletion { onSelect(account.id) }
                         }
@@ -84,7 +87,7 @@ fun AccountsSheet(
 }
 
 @Composable
-private fun AccountOption(account: Account, selected: Boolean, onSelect: () -> Unit) {
+private fun AccountOption(account: Account, selected: Boolean, balancesHidden: Boolean, onSelect: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -105,14 +108,27 @@ private fun AccountOption(account: Account, selected: Boolean, onSelect: () -> U
                 )
             }
         }
-        Text(text = account.availableBalance.formatted(), style = MaterialTheme.typography.bodyLarge)
+        Text(text = balanceText(account, balancesHidden), style = MaterialTheme.typography.bodyLarge)
     }
+}
+
+/** Un saldo oculto conserva el símbolo de su moneda: la lista sigue diciendo en qué moneda está cada cuenta. */
+@Composable
+private fun balanceText(account: Account, balancesHidden: Boolean): String = when (account.currency) {
+    "PEN" -> if (balancesHidden) stringResource(R.string.balance_hidden_pen) else account.availableBalance.formatted()
+    else -> account.availableBalance.formatted()
 }
 
 @PreviewLightDark
 @Composable
 private fun AccountsSheetPreview() {
     CarteraTheme {
-        AccountsSheet(accounts = previewAccounts, selectedAccountId = "ACC-003", onSelect = {}, onDismiss = {})
+        AccountsSheet(
+            accounts = previewAccounts,
+            selectedAccountId = "ACC-003",
+            balancesHidden = false,
+            onSelect = {},
+            onDismiss = {}
+        )
     }
 }

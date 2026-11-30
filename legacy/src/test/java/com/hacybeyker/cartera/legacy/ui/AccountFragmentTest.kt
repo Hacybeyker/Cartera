@@ -68,6 +68,35 @@ class AccountFragmentTest {
     }
 
     @Test
+    fun `with the balances hidden each account shows the mask in place of its balance`() {
+        presenters.flow.start(balancesVisible = false)
+
+        val activity = launch().get()
+
+        assertEquals(
+            listOf("Cuenta Sueldo\n****4821 · Disponible ••••", "Cuenta Gastos\n****9034 · Disponible ••••"),
+            activity.radios().map { it.text.toString() }
+        )
+        assertEquals("S/ 177.50", activity.findViewById<TextView>(R.id.legacy_cuenta_total).text.toString())
+        assertEquals(1, presenters.accounts.requests)
+    }
+
+    @Test
+    fun `with the balances hidden an account can be chosen and the notice of a short balance still shows`() {
+        presenters.flow.start(balancesVisible = false)
+        presenters.accounts.respond = { Single.just(listOf(Samples.poca, Samples.gastos)) }
+        val activity = launch().get()
+
+        activity.radios()[0].performClick()
+        idle()
+
+        assertTrue(activity.radios()[0].isChecked)
+        assertEquals("Cuenta Chica\n****0001 · Disponible ••••", activity.radios()[0].text.toString())
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.legacy_cuenta_aviso).visibility)
+        assertTrue(activity.findViewById<Button>(R.id.legacy_cuenta_continuar).isEnabled)
+    }
+
+    @Test
     fun `choosing an account enables continue and continuing opens the pin`() {
         val activity = launch().get()
 
@@ -134,5 +163,57 @@ class AccountFragmentTest {
         launch()
 
         assertEquals(1, HostEnvironment.closes)
+    }
+
+    @Test
+    fun `entering asks for the accounts once, and leaving the foreground and coming back asks for nothing`() {
+        val controller = launch()
+        controller.get().radios()[1].performClick()
+        idle()
+
+        controller.pause().stop().start().resume()
+        idle()
+
+        assertEquals(1, presenters.accounts.requests)
+        assertTrue(controller.get().radios()[1].isChecked)
+    }
+
+    @Test
+    fun `with the resume load path entering asks twice and shows the same accounts`() {
+        presenters.flags.accountResumeLoad = true
+
+        val activity = launch().get()
+
+        assertEquals(2, presenters.accounts.requests)
+        assertEquals(
+            listOf(
+                "Cuenta Sueldo\n****4821 · Disponible S/ 8,450.75",
+                "Cuenta Gastos\n****9034 · Disponible S/ 2,300.00"
+            ),
+            activity.radios().map { it.text.toString() }
+        )
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.legacy_cuenta_cargando).visibility)
+        assertTrue(activity.radios().none { it.isChecked })
+    }
+
+    @Test
+    fun `with the resume load path every return to the foreground asks once more and keeps what was chosen`() {
+        presenters.flags.accountResumeLoad = true
+        val controller = launch()
+        val activity = controller.get()
+        activity.radios()[1].performClick()
+        idle()
+
+        controller.pause().stop().start().resume()
+        idle()
+        assertEquals(3, presenters.accounts.requests)
+        controller.pause().resume()
+        idle()
+
+        assertEquals(4, presenters.accounts.requests)
+        assertEquals(listOf(false, true), activity.radios().map { it.isChecked })
+        assertTrue(activity.findViewById<Button>(R.id.legacy_cuenta_continuar).isEnabled)
+        activity.findViewById<Button>(R.id.legacy_cuenta_continuar).performClick()
+        assertEquals(Samples.gastos, presenters.flow.account)
     }
 }

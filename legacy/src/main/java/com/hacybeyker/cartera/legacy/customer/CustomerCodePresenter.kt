@@ -2,6 +2,7 @@ package com.hacybeyker.cartera.legacy.customer
 
 import com.hacybeyker.cartera.legacy.core.mvp.BasePresenter
 import com.hacybeyker.cartera.legacy.customer.domain.CodeCheck
+import com.hacybeyker.cartera.legacy.customer.domain.CustomerCodeNormalizer
 import com.hacybeyker.cartera.legacy.customer.domain.ValidateCustomerCodeUseCase
 import com.hacybeyker.cartera.legacy.flow.domain.PaymentFlow
 import javax.inject.Inject
@@ -28,7 +29,7 @@ class CustomerCodePresenter @Inject constructor(
     }
 
     fun onContinue() {
-        val code = state.code.trim()
+        val code = CustomerCodeNormalizer.normalize(state.code)
         val problem = when (validate(code, checkNotNull(flow.biller).customerCodeFormat)) {
             CodeCheck.VALID -> null
             CodeCheck.EMPTY -> CodeProblem.EMPTY

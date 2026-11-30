@@ -1,6 +1,9 @@
 package com.hacybeyker.cartera.feature.home.ui
 
 import com.hacybeyker.cartera.core.domain.AppError
+import com.hacybeyker.cartera.core.domain.preferences.ObserveBalancesHiddenUseCase
+import com.hacybeyker.cartera.core.domain.preferences.SetBalancesHiddenUseCase
+import com.hacybeyker.cartera.core.testing.FakeDisplayPreferencesRepository
 import com.hacybeyker.cartera.core.testing.FakeSessionRepository
 import com.hacybeyker.cartera.core.testing.MainDispatcherRule
 import com.hacybeyker.cartera.feature.home.FakeProfileRepository
@@ -24,7 +27,14 @@ class MoreViewModelTest {
     private val profile = FakeProfileRepository()
     private val session = FakeSessionRepository().apply { start("token") }
 
-    private fun viewModel() = MoreViewModel(GetProfileUseCase(profile), LogOutUseCase(session))
+    private var preferences = FakeDisplayPreferencesRepository()
+
+    private fun viewModel() = MoreViewModel(
+        getProfile = GetProfileUseCase(profile),
+        logOut = LogOutUseCase(session),
+        observeBalancesHidden = ObserveBalancesHiddenUseCase(preferences),
+        setBalancesHidden = SetBalancesHiddenUseCase(preferences)
+    )
 
     @Test
     fun `loads the full name`() = runTest {
@@ -89,5 +99,61 @@ class MoreViewModelTest {
         // La cuenta vuelve a empezar: un toque más no la abre de nuevo.
         viewModel.onAction(MoreAction.VersionTapped)
         assertFalse(viewModel.uiState.value.isHiddenScreenRequested)
+    }
+
+    @Test
+    fun `the switch starts with the saved preference`() = runTest {
+        preferences = FakeDisplayPreferencesRepository(initial = true)
+
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.balancesHidden)
+    }
+
+    @Test
+    fun `changing the switch saves the preference, and the screen neither loads nor reports its content again`() =
+        runTest {
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.balancesHidden)
+
+            viewModel.onAction(MoreAction.BalancesHiddenChanged(true))
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.balancesHidden)
+            assertEquals(1, preferences.writes)
+            assertEquals(1, viewModel.uiState.value.contentKey)
+            assertEquals(1, profile.calls)
+
+            viewModel.onAction(MoreAction.BalancesHiddenChanged(false))
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.balancesHidden)
+            assertEquals(2, preferences.writes)
+        }
+
+    @Test
+    fun `the switch does not depend on the profile, so it works while the header shows its error`() = runTest {
+        profile.error = AppError.Network
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.onAction(MoreAction.BalancesHiddenChanged(true))
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.balancesHidden)
+        assertEquals(AppError.Network, viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun `a new screen over the same preference starts with what was chosen before`() = runTest {
+        viewModel().onAction(MoreAction.BalancesHiddenChanged(true))
+        advanceUntilIdle()
+
+        val reopened = viewModel()
+        advanceUntilIdle()
+
+        assertTrue(reopened.uiState.value.balancesHidden)
     }
 }

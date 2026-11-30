@@ -19,6 +19,12 @@
     <string name="scenario_chart_live_path">Camino de dibujo del gráfico (chart_live_path)</string>
     <string name="scenario_billers_full_rebind">Camino del buscador de Empresas (billers_full_rebind)</string>
     <string name="scenario_debts_main_decode">Camino de carga de Recibos pendientes (debts_main_decode)</string>
+    <string name="scenario_storage_eager_open">Camino de apertura del almacenamiento local (storage_eager_open)</string>
+    <string name="scenario_stock_detail_staged_load">Camino de carga del Detalle de acción (stock_detail_staged_load)</string>
+    <string name="scenario_exchange_direct_start">Camino de inicio del cambio de divisas (exchange_direct_start)</string>
+    <string name="scenario_session_watch_one_shot">Camino de escucha de la sesión en Servicios clásicos (session_watch_one_shot)</string>
+    <string name="scenario_portfolio_reuse_window">Camino de carga de Mi portafolio (portfolio_reuse_window)</string>
+    <string name="scenario_account_resume_load">Camino de carga de Cuenta y resumen (account_resume_load)</string>
     <string name="scenario_endpoints">Endpoints: app_config, login, me, accounts, account, movements, movement, breakdown, transfers, market_stocks, market_stock, market_history, market_stream, portfolio, orders, fx_rates, fx_exchanges, billers, biller_debts, bill_payments, bill_voucher, biometric_enroll, biometric_login, biometric_delete.</string>
     <string name="scenario_save">Guardar</string>
     <string name="scenario_defaults">Valores por defecto</string>

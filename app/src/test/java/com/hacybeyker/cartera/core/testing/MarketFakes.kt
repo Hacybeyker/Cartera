@@ -1,13 +1,19 @@
 package com.hacybeyker.cartera.core.testing
 
+import com.hacybeyker.cartera.core.data.market.history.OfflineFirstPriceHistoryRepository
+import com.hacybeyker.cartera.core.data.market.history.PriceHistoryDao
+import com.hacybeyker.cartera.core.data.market.history.PriceHistoryEntity
 import com.hacybeyker.cartera.core.domain.AppError
 import com.hacybeyker.cartera.core.domain.Outcome
 import com.hacybeyker.cartera.core.domain.market.FxQuote
+import com.hacybeyker.cartera.core.domain.market.GetPriceHistoryUseCase
 import com.hacybeyker.cartera.core.domain.market.HistoryRange
 import com.hacybeyker.cartera.core.domain.market.MarketRepository
 import com.hacybeyker.cartera.core.domain.market.MarketStream
 import com.hacybeyker.cartera.core.domain.market.MarketStreamStatus
+import com.hacybeyker.cartera.core.domain.market.ObservePriceHistoryUseCase
 import com.hacybeyker.cartera.core.domain.market.PriceHistory
+import com.hacybeyker.cartera.core.domain.market.PriceHistoryFreshness
 import com.hacybeyker.cartera.core.domain.market.PricePoint
 import com.hacybeyker.cartera.core.domain.market.Quote
 import com.hacybeyker.cartera.core.domain.market.StockDetail
@@ -18,6 +24,8 @@ import com.hacybeyker.cartera.core.ui.preview.previewFxQuote
 import com.hacybeyker.cartera.core.ui.preview.previewPortfolio
 import com.hacybeyker.cartera.core.ui.preview.previewQuotes
 import java.math.BigDecimal
+import java.time.Clock
+import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -25,6 +33,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 val TestQuotes: List<Quote> = previewQuotes
 val TestPortfolio: Portfolio = previewPortfolio
@@ -45,6 +55,9 @@ class FakeMarketRepository(var stocks: List<Quote> = TestQuotes, var error: AppE
     /** Los precios de cada historial; sin ellos, un solo punto con el precio vigente. */
     var historyPrices: List<BigDecimal>? = null
     var historyError: AppError? = null
+
+    /** Si no es null, `history()` espera a que se complete: deja ver lo que pasa mientras se pide el historial. */
+    var historyGate: CompletableDeferred<Unit>? = null
 
     /** Las cotizaciones de las próximas llamadas a `fxRates()`, en orden; vacía, responde [fxQuote]. */
     val fxQuotes = ArrayDeque<Outcome<FxQuote>>()
@@ -81,6 +94,7 @@ class FakeMarketRepository(var stocks: List<Quote> = TestQuotes, var error: AppE
 
     override suspend fun history(symbol: String, range: HistoryRange): Outcome<PriceHistory> {
         requests += "$symbol/${range.wireName}"
+        historyGate?.await()
         val quote = stocks.firstOrNull { it.symbol == symbol }
         val failure = historyError
         return when {
@@ -94,12 +108,49 @@ class FakeMarketRepository(var stocks: List<Quote> = TestQuotes, var error: AppE
     }
 }
 
+/** La tabla de historiales en memoria: como Room, vuelve a emitir la fila de una clave con cada escritura. */
+class FakePriceHistoryDao : PriceHistoryDao {
+    private val rows = MutableStateFlow<Map<Pair<String, String>, PriceHistoryEntity>>(emptyMap())
+
+    val saved: Collection<PriceHistoryEntity> get() = rows.value.values
+
+    override fun observe(symbol: String, range: String): Flow<PriceHistoryEntity?> = rows.map { it[symbol to range] }
+
+    override fun count(): Flow<Int> = rows.map { it.size }
+
+    override suspend fun upsert(history: PriceHistoryEntity) {
+        rows.update { it + ((history.symbol to history.range) to history) }
+    }
+}
+
+/** El use case real sobre el repositorio real y una base en memoria; [market] hace de servidor. */
+fun observePriceHistoryUseCase(
+    market: MarketRepository,
+    clock: Clock,
+    dao: PriceHistoryDao = FakePriceHistoryDao()
+): ObservePriceHistoryUseCase {
+    val freshness = PriceHistoryFreshness(clock)
+    return ObservePriceHistoryUseCase(
+        getPriceHistory = GetPriceHistoryUseCase(market),
+        histories = OfflineFirstPriceHistoryRepository(dao, market, freshness, clock),
+        freshness = freshness
+    )
+}
+
 class FakePortfolioRepository(var portfolio: Portfolio = TestPortfolio, var error: AppError? = null) :
     PortfolioRepository {
     var calls = 0
 
-    override suspend fun portfolio(): Outcome<Portfolio> {
+    /** La ventana de cada pedido, en orden; `null` si se pidió sin ventana. */
+    val windows = mutableListOf<Duration?>()
+
+    override suspend fun portfolio(): Outcome<Portfolio> = answer(window = null)
+
+    override suspend fun recentPortfolio(window: Duration): Outcome<Portfolio> = answer(window)
+
+    private fun answer(window: Duration?): Outcome<Portfolio> {
         calls++
+        windows += window
         return error?.let { Outcome.Failure(it) } ?: Outcome.Success(portfolio)
     }
 }

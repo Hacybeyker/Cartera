@@ -16,7 +16,10 @@ import com.hacybeyker.cartera.core.domain.market.Quote
 import com.hacybeyker.cartera.core.domain.market.StockDetail
 import javax.inject.Inject
 
-/** Sin caché: los precios cambian con cada tick, así que cada pantalla pide los vigentes al abrirse. */
+/**
+ * Sin caché: los precios cambian con cada tick, así que cada pantalla pide los vigentes al abrirse. Lo que se guarda
+ * del historial de los rangos largos vive en `OfflineFirstPriceHistoryRepository`, que pide aquí.
+ */
 class RemoteMarketRepository @Inject constructor(private val api: MarketApi, private val call: ApiCaller) :
     MarketRepository {
 

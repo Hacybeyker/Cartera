@@ -17,10 +17,26 @@ class LegacyContractTest {
     fun `builds an explicit intent for the legacy activity`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
 
-        val intent = contract.createIntent(context, Unit)
+        val intent = contract.createIntent(context, LegacyInput(balancesVisible = true))
 
         assertEquals("com.hacybeyker.cartera.legacy.ui.LegacyActivity", intent.component?.className)
         assertEquals(context.packageName, intent.component?.packageName)
+    }
+
+    @Test
+    fun `the intent carries the input, with the balances shown or not`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+
+        listOf(true, false).forEach { visible ->
+            val input = LegacyInput(balancesVisible = visible)
+
+            assertEquals(input, LegacyContract.inputOf(contract.createIntent(context, input)))
+        }
+    }
+
+    @Test
+    fun `an intent without the input shows the balances`() {
+        assertEquals(LegacyInput(balancesVisible = true), LegacyContract.inputOf(Intent()))
     }
 
     @Test

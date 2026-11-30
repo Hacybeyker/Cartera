@@ -12,6 +12,7 @@ import com.hacybeyker.cartera.legacy.billers.data.RemoteBillerRepository
 import com.hacybeyker.cartera.legacy.core.data.LegacyApiCaller
 import com.hacybeyker.cartera.legacy.core.data.LegacyJson
 import com.hacybeyker.cartera.legacy.core.di.LegacyNetworkModule
+import com.hacybeyker.cartera.legacy.core.domain.SessionNotices
 import com.hacybeyker.cartera.legacy.customer.CustomerCodePresenter
 import com.hacybeyker.cartera.legacy.debts.DebtsPresenter
 import com.hacybeyker.cartera.legacy.flow.domain.PaymentFlow
@@ -69,7 +70,7 @@ class SessionExpiryChainTest {
                 override val baseUrl: String = server.url("/api/v1/").toString()
             }
         )
-        val caller = LegacyApiCaller(LegacyJson.instance, expiry)
+        val caller = LegacyApiCaller(LegacyJson.instance, expiry, SessionNotices())
         val billers = RemoteBillerRepository(LegacyNetworkModule.provideBillersApi(retrofit), caller)
         val payments = RemotePaymentRepository(LegacyNetworkModule.providePaymentsApi(retrofit), caller)
         presenters = object : LegacyPresenterSource {

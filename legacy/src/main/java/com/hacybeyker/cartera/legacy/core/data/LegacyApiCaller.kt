@@ -5,6 +5,7 @@ import com.hacybeyker.cartera.legacy.core.domain.FieldError
 import com.hacybeyker.cartera.legacy.core.domain.LegacyError
 import com.hacybeyker.cartera.legacy.core.domain.LegacyException
 import com.hacybeyker.cartera.legacy.core.domain.ProblemCode
+import com.hacybeyker.cartera.legacy.core.domain.SessionNotices
 import com.hacybeyker.cartera.legacy.integration.LegacySessionExpiry
 import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.core.SingleTransformer
@@ -19,9 +20,14 @@ private const val HTTP_SERVER_ERROR = 500
 
 /**
  * Traduce los fallos de una llamada a un [LegacyException]. Todas las llamadas pasan por aquí, así que es el único
- * lugar que avisa de una sesión vencida.
+ * lugar que avisa de una sesión vencida: a quien aloja el módulo ([sessionExpiry]) y a las pantallas del módulo
+ * ([notices]).
  */
-class LegacyApiCaller(private val json: Json, private val sessionExpiry: LegacySessionExpiry) {
+class LegacyApiCaller(
+    private val json: Json,
+    private val sessionExpiry: LegacySessionExpiry,
+    private val notices: SessionNotices
+) {
 
     fun <T : Any> translated(): SingleTransformer<T, T> = SingleTransformer { upstream ->
         upstream.onErrorResumeNext { failure -> Single.error(translate(failure)) }
@@ -29,7 +35,10 @@ class LegacyApiCaller(private val json: Json, private val sessionExpiry: LegacyS
 
     private fun translate(failure: Throwable): Throwable {
         val error = failure.toLegacyError() ?: return failure
-        if (error == LegacyError.SessionExpired) sessionExpiry.onSessionExpired()
+        if (error == LegacyError.SessionExpired) {
+            sessionExpiry.onSessionExpired()
+            notices.publishExpired()
+        }
         return LegacyException(error)
     }
 
