@@ -114,6 +114,7 @@
 - Interruptores del cliente `session_watch_one_shot` (camino de escucha del aviso de sesión expirada en Servicios clásicos), `portfolio_reuse_window` (camino de carga de Mi portafolio) y `account_resume_load` (camino de carga de Cuenta y resumen, en Servicios clásicos), apagados al inicio y con el mismo nombre en BuildConfig, en el escenario, adb, launchApp y la pantalla Escenario. Con cualquiera de sus dos caminos cada pantalla termina igual. Se leen al usarse: al abrir Servicios clásicos, en cada carga de Mi portafolio y cada vez que Cuenta y resumen queda a la vista. Release no los puede encender.
 
 ### Changed
+- Actualiza dependencias: Lifecycle 2.11.1, Navigation 3 1.2.2, detekt 2.0.0-alpha.7 y Roborazzi 1.80.0.
 - La fábrica de `Idempotency-Key` deja de estar copiada en `app` y en `:legacy` y pasa a `cartera-kit`: los dos módulos consumen el artefacto con la versión fijada en `gradle/libs.versions.toml` (`carteraKit`).
 - Dependabot ignora `com.hacybeyker.cartera:cartera-kit`, que no está en ningún repositorio público.
 - `LegacyContract` recibe una entrada, `LegacyInput(balancesVisible)`: quien abre Servicios clásicos le dice si el módulo muestra los saldos de las cuentas.
@@ -132,7 +133,9 @@
 - `ApiCaller` ya no trata cualquier `IllegalArgumentException` como respuesta inválida, solo los errores de lectura de la respuesta.
 - Las marcas de contenido visible avisan una vez por cada carga o refresco, no una vez por pantalla.
 - `hilt-lifecycle-viewmodel-compose` se declara en el catálogo en vez de llegar transitiva.
-- Gradle 9.9.0, AGP 9.5.1 y Navigation 3 1.2.1.
+- Gradle 9.9.3, AGP 9.5.3, Navigation 3 1.2.1, Compose BOM 2026.11.01, `kotlinx-serialization` 1.13.0, KSP 2.3.14, Robolectric 4.18.1, Roborazzi 1.79.0, el plugin de Sonar 7.6.0.18749 y `actions/setup-java` 6.3.0 en el CI.
+- `compileSdk` pasa a 37.1 en `app` y `:legacy`, que exige Compose 1.13 (del BOM 2026.11.01); `targetSdk` sigue en 37.
+- La capa de coach marks bloquea los toques sobre Home sin consumirlos: con Compose 1.13, consumirlos cancelaba Siguiente y Omitir.
 - Login avisa su marca `login` cuando ya sabe si muestra "Ingresar con huella".
 - Tras el onboarding (o tras el login, si ya se vio) puede seguir la oferta de ingreso con huella en vez de Home.
 - `MainActivity` pasa a ser una `FragmentActivity`, que `BiometricPrompt` exige.

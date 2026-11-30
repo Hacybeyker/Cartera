@@ -73,7 +73,7 @@ fun CoachMarksContent(
             .fillMaxSize()
             .testTag(CoachMarksTestTags.LAYER)
             .onGloballyPositioned { origin = it.positionInRoot() }
-            .pointerInput(Unit) { consumeAllTouches() }
+            .pointerInput(Unit) { blockTouchesBelow() }
             .drawBehind { drawScrim(hole, CornerRadius(corner), scrim, outline, stroke) }
     ) {
         StepPlacement(hole = hole) {
@@ -82,10 +82,12 @@ fun CoachMarksContent(
     }
 }
 
-private suspend fun PointerInputScope.consumeAllTouches() {
+// Basta con ser un destino de los toques: Home es un hermano de abajo y no recibe lo que toca a la capa. Consumirlos
+// cancelaría los botones del paso, porque un clic se anula si un ancestro consume su toque.
+private suspend fun PointerInputScope.blockTouchesBelow() {
     awaitPointerEventScope {
         while (true) {
-            awaitPointerEvent().changes.forEach { it.consume() }
+            awaitPointerEvent()
         }
     }
 }
